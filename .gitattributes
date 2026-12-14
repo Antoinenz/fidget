@@ -1,0 +1,2 @@
+# Signed test files must keep their exact bytes on every OS.
+crates/fidget-update/tests/fixtures/* binary
