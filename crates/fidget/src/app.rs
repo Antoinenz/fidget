@@ -477,12 +477,6 @@ fn build_menu(
         None
     };
     let _ = menu.append(&MenuItem::with_id("quit", "Quit Fidget", true, quit_accel));
-    let _ = menu.append(&MenuItem::with_id(
-        "version",
-        format!("Version {}", env!("CARGO_PKG_VERSION")),
-        false,
-        None,
-    ));
     menu
 }
 
