@@ -230,6 +230,9 @@ fn start_mover(p: Shared, generation: Arc<AtomicU64>) -> Sender<Vec<Step>> {
             for steps in rx {
                 let gen_at_start = generation.load(Ordering::SeqCst);
                 let mut expected = p.lock().unwrap().pointer();
+                // Where the pointer was before the last step. Some systems
+                // report the position a step late, so that counts as ours too.
+                let mut before = expected;
                 for s in steps {
                     if !s.delay.is_zero() {
                         std::thread::sleep(s.delay);
@@ -239,18 +242,22 @@ fn start_mover(p: Shared, generation: Arc<AtomicU64>) -> Sender<Vec<Step>> {
                     }
                     let mut pl = p.lock().unwrap();
                     let now = pl.pointer();
-                    if let (Some(e), Some(n)) = (expected, now)
-                        && e.dist(n) > 3.0
-                    {
-                        log::debug!("pointer moved by the user; stopping this move");
-                        break;
-                    }
+                    let base = match (expected, now) {
+                        (Some(e), Some(n)) if e.dist(n) <= 3.0 => Some(n),
+                        (Some(e), Some(n)) if before.is_some_and(|b| b.dist(n) <= 3.0) => Some(e),
+                        (Some(_), Some(_)) => {
+                            log::debug!("pointer moved by the user; stopping this move");
+                            break;
+                        }
+                        (_, n) => n,
+                    };
                     if let Err(e) = pl.move_by(s.dx, s.dy) {
                         log::warn!("move failed: {e}");
                         break;
                     }
+                    before = base;
                     expected =
-                        now.map(|n| fidget_core::Point::new(n.x + s.dx as f64, n.y + s.dy as f64));
+                        base.map(|b| fidget_core::Point::new(b.x + s.dx as f64, b.y + s.dy as f64));
                 }
             }
         })
