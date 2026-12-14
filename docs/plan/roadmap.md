@@ -2,9 +2,11 @@
 
 Each milestone ends with a release, so installers and the updater exist from the first one.
 
-## Where it stands (2026-12-14)
+## Where it stands (2026-12-15)
 
-Plan, mockups, icon and writing rules done. Next: M0.
+Built so far, ahead of the milestone order below: the engine with all three modes, sessions, intentional sleep detection, lock and battery handling; the platform layer for macOS, Windows and Linux; the tray menu, shortcut, start at login, notifications, command line, settings window and welcome page; the updater; CI on all three systems; packaging and the release workflow.
+
+Tested on a Mac only: Virtual mode holds the right assertions, the command line drives the app, the settings window works. Not yet tested: pointer moves with the Accessibility permission, sleep and lid events on a real laptop, and anything on Windows or Linux beyond CI. The spikes in M0 are still the way to check those. Not started: the pointer dot, schedule and triggers, lid-closed mode.
 
 ## M0: skeleton and spikes
 
