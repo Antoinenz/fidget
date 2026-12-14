@@ -1,6 +1,6 @@
 # Docs
 
-Fidget is being planned. These are the plan documents; user guides go in `guide/` once there is something to install.
+The user guide is [help.md](help.md). The rest is the plan Fidget was built from, kept up to date as it changes, and notes for working on it.
 
 ## Plan
 
@@ -23,3 +23,4 @@ Mockups are HTML in [plan/mockups](plan/mockups); render them with `scripts/rend
 | Document | What's in it |
 |---|---|
 | [writing.md](development/writing.md) | How UI text and docs are written. Checked by `scripts/check-writing.sh`. |
+| [sleep-tests.md](development/sleep-tests.md) | The sleep and lid checks to run on real laptops |

@@ -4,7 +4,7 @@ Each milestone ends with a release, so installers and the updater exist from the
 
 ## Where it stands (2026-12-15)
 
-Built so far, ahead of the milestone order below: the engine with all three modes, sessions, intentional sleep detection, lock and battery handling; the platform layer for macOS, Windows and Linux; the tray menu, shortcut, start at login, notifications, command line, settings window and welcome page; the updater; CI on all three systems; packaging and the release workflow.
+Released so far: 0.1.0 to 0.1.3, all on 2026-12-15 (see the [changelog](../../CHANGELOG.md)). Built ahead of the milestone order below: the engine with all three modes, sessions, intentional sleep detection, lock and battery handling; the platform layer for macOS, Windows and Linux; the tray menu with Help, the animated tray icon, shortcut, start at login, notifications, command line, settings window and welcome page, and the Mac menu bar while settings is open; the updater, which asks for an administrator on a Mac when it has to; a help page; CI on all three systems; packaging and the release workflow.
 
 Tested on a Mac only: Virtual mode holds the right assertions, the command line drives the app, the settings window works. Not yet tested: pointer moves with the Accessibility permission, sleep and lid events on a real laptop, and anything on Windows or Linux beyond CI. The spikes in M0 are still the way to check those. Not started: the pointer dot, schedule and triggers, lid-closed mode.
 

@@ -23,6 +23,8 @@ Fidget is new and has only been tested on a Mac so far. Windows and Linux builds
 - A global shortcut and a command line (`fidget on --for 2h`).
 - One small binary, with installers for each system and built-in updates.
 
+The icon in the menu bar shows the state at a glance: an empty pointer when Fidget is off, a filled one with waves when it's on, and pause bars while the screen is locked. Click it for the menu.
+
 Still to come: a dot next to the pointer that shows Fidget is on, work hours, and triggers (while an app is running, on mains power, on a Wi-Fi network).
 
 ## Install
@@ -33,7 +35,7 @@ Download the file for your system from [Releases](https://github.com/Antoinenz/f
 - Windows: `fidget-setup-windows-x86_64.exe`. It installs for your user only, with no administrator prompt.
 - Linux: the `.deb`, or the tarball for other distributions. The tray needs an AppIndicator extension on GNOME.
 
-Fidget checks for updates once a day and installs them from the menu. `fidget --update` does the same from a terminal.
+Fidget checks for updates once a day and installs them from the menu. `fidget --update` does the same from a terminal. On a Mac, if your account can't write to Applications, macOS asks for an administrator first.
 
 ## Command line
 
@@ -47,10 +49,13 @@ fidget status --json
 
 The menu bar app must be running. `fidget --help` lists everything.
 
-## Plan
+## Help
 
-- [Help](docs/help.md)
-- [Test sheet for real laptops](docs/development/sleep-tests.md)
+[The help page](docs/help.md) covers the modes, what to do when the mouse doesn't move, sleep, updates and where the files are. It's also under Help in Fidget's menu.
+
+Something wrong? [Open an issue](https://github.com/Antoinenz/fidget/issues/new) and attach the log (Settings > About > Show the log).
+
+## Plan
 
 - [Spec](docs/plan/spec.md)
 - [UX and UI](docs/plan/ux.md)
@@ -61,6 +66,8 @@ The menu bar app must be running. `fidget --help` lists everything.
 - [Versions, installers and updates](docs/plan/release.md)
 - [Roadmap](docs/plan/roadmap.md)
 - [Decisions](docs/plan/decisions.md)
+- [Test sheet for real laptops](docs/development/sleep-tests.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 

@@ -8,9 +8,15 @@
 
 Pick one from the menu, or in Settings > Modes.
 
+## The icon
+
+- **Off:** an empty pointer.
+- **On:** a filled pointer with waves coming off the tip.
+- **Paused:** a faded pointer with pause bars, while the screen is locked.
+
 ## Turning it on
 
-- Click the icon and pick **Turn On**, or a length from **Keep on for**.
+- Click the icon and pick **Turn on**, or a length from **Keep on for**.
 - Press the shortcut: Option-Command-J on a Mac, Ctrl+Alt+J elsewhere. You can change it in Settings.
 - From a terminal: `fidget on --for 2h`, `fidget off`, `fidget status`. `fidget --help` has the rest.
 
@@ -20,7 +26,7 @@ Pick one from the menu, or in Settings > Modes.
 - On a Mac, Fidget needs Accessibility access: System Settings > Privacy & Security > Accessibility, then switch Fidget on. The menu shows **Allow mouse movement…** until it has it.
 - On Linux with Wayland, add yourself to the `input` group (`sudo usermod -aG input $USER`) and log back in.
 
-If it still does nothing, check the log (Help > Show Log). It notes each time a move stops and why.
+If it still does nothing, check the log: Settings > About > **Show the log**. It notes each time a move stops and why.
 
 ## Sleep
 
@@ -30,7 +36,7 @@ In Settings > Sleep and power you can also have it pause while the screen is loc
 
 ## Updates
 
-Fidget checks for updates once a day and puts **Update to…** in its menu when one is out. On a Mac, if your account can't write to the Applications folder, macOS asks for an administrator (Touch ID works where the Mac allows it).
+Fidget checks for updates once a day and puts **Update to…** in its menu when one is out. Settings > Updates shows the version you have. On a Mac, if your account can't write to the Applications folder, macOS asks for an administrator (Touch ID works where the Mac allows it).
 
 Installed from a `.deb`? Your package manager handles updates instead.
 
@@ -50,4 +56,4 @@ Settings and logs live in:
 
 ## Something wrong?
 
-[Open an issue](https://github.com/Antoinenz/fidget/issues/new) and attach `fidget.log` if you can.
+[Open an issue](https://github.com/Antoinenz/fidget/issues/new) and attach `fidget.log` if you can. Settings > About has **Report a problem** and **Show the log**. While the settings window is open on a Mac, the same links are in the Help menu at the top of the screen.

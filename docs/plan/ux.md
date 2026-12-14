@@ -48,11 +48,13 @@ Mode                           ›     Classic, Personified, Virtual
 Let the display sleep                Virtual only; greyed out in the other modes
 Show dot by the pointer
 ─────────────────────────────
-Restart to update                    only when an update is ready
+Update to 0.1.3                      only when an update is out
 Settings...                   ⌘,
+Help                                 opens the help page
 Quit Fidget                   ⌘Q
-Version 0.1.0                        small, grey
 ```
+
+The version number isn't in the menu; it's in Settings > Updates and About.
 
 - When off, the status line reads "Off" and, if it turned itself off, why: "Turned off when the computer went to sleep", "Turned off at 20% battery".
 - Picking a duration while off turns Fidget on for that long. Picking one while on changes the end time.
@@ -66,13 +68,15 @@ Three template icons, drawn on a 22 pt grid to match the weight of system icons:
 
 | Off | On | Paused |
 |---|---|---|
-| pointer outline | filled pointer with motion marks | dimmed pointer with pause bars |
+| pointer outline, centred | filled pointer up and to the right, with waves off the tip | dimmed pointer with pause bars |
 
-Source SVGs are in `assets/tray/`. Windows gets white and black versions of each, picked from the taskbar theme.
+Between off and on, the pointer slides into place and the waves grow out of the tip over five frames, about 200 ms; turning off plays them backwards. Other changes swap the icon straight away.
+
+`scripts/tray-svgs.py` writes the SVGs in `assets/tray/`, and `scripts/build-tray-icons.sh` renders black and white PNGs of each. Windows and Linux pick the colour from the taskbar theme; macOS uses the black ones as template images.
 
 ## Settings window
 
-Sidebar with seven pages. Fixed size, about 680 x 470 pt, not resizable.
+Sidebar with seven pages, five of them built so far (Pointer dot and Schedule come with those features). Fixed size, 720 x 520 pt, not resizable. On macOS the window draws under a see-through title bar, with the traffic lights over the sidebar, and the top strip drags the window. While it's open, the Mac menu bar has Controls (turn on or off, length, mode) and Help menus.
 
 | Page | Contents |
 |---|---|
