@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- On a Mac, updates work from an account that can't write to Applications: macOS asks for an administrator, with Touch ID where it can.
+- While the settings window is open, the Mac menu bar has Controls (turn on or off, pick a length or a mode) and Help.
+- Help in the tray menu and on the About page, with a new [help page](docs/help.md).
+
 ## 0.1.1
 
 - The first move comes a few seconds after you turn Fidget on, so you can see it working. After that, moves keep their usual gaps.
