@@ -7,19 +7,11 @@ use std::time::Duration;
 
 pub use fidget_core::{Point, Rect, SystemEvent};
 
-#[cfg(target_os = "linux")]
-mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(windows)]
-mod windows;
 
-#[cfg(target_os = "linux")]
-pub use linux::*;
 #[cfg(target_os = "macos")]
 pub use macos::*;
-#[cfg(windows)]
-pub use windows::*;
 
 /// Whether Fidget may move the pointer.
 #[derive(Clone, Debug, PartialEq, Eq)]
