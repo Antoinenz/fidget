@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- The first move comes a few seconds after you turn Fidget on, so you can see it working. After that, moves keep their usual gaps.
+- The settings window uses the system font.
+- New icon: the waves now come off the tip of the pointer.
+- Shorter wording all round.
+- The log says why a move stopped, which helps when Personified seems to do nothing.
+
 ## 0.1.0
 
 First version. Untested on Windows and Linux beyond building, so reports are welcome.

@@ -1335,7 +1335,7 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "fidget"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "auto-launch",
  "chrono",
@@ -1360,7 +1360,7 @@ dependencies = [
 
 [[package]]
 name = "fidget-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "serde",
@@ -1369,7 +1369,7 @@ dependencies = [
 
 [[package]]
 name = "fidget-platform"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "block2 0.6.2",
  "core-foundation 0.10.1",
@@ -1386,7 +1386,7 @@ dependencies = [
 
 [[package]]
 name = "fidget-update"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ed25519-dalek",
  "flate2",
