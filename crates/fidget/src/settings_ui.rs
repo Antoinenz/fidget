@@ -626,14 +626,16 @@ impl SettingsApp {
             });
         });
         ui.add_space(12.0);
-        if ui.link("github.com/Antoinenz/fidget").clicked() {
-            crate::open_url("https://github.com/Antoinenz/fidget");
-        }
-        if ui.link("Help").clicked() {
-            crate::help::open(crate::help::HelpLink::Guide);
-        }
-        if ui.link("Open the settings folder").clicked() {
-            crate::open_url(&paths::config_dir().to_string_lossy());
+        use crate::help::{HelpLink, open};
+        for (text, link) in [
+            ("Help", HelpLink::Guide),
+            ("Report a problem", HelpLink::Report),
+            ("Show the log", HelpLink::Log),
+            ("Fidget on GitHub", HelpLink::Website),
+        ] {
+            if ui.link(text).clicked() {
+                open(link);
+            }
         }
     }
 }

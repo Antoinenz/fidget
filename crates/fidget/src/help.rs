@@ -40,5 +40,7 @@ fn show_log() {
             .spawn();
     }
     #[cfg(all(unix, not(target_os = "macos")))]
-    crate::open_url(&paths::config_dir().to_string_lossy());
+    if let Some(dir) = log.parent() {
+        crate::open_url(&dir.to_string_lossy());
+    }
 }
