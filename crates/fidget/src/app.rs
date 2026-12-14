@@ -309,7 +309,10 @@ impl App {
         let proxy = self.proxy.clone();
         std::thread::spawn(move || {
             for f in frames {
-                if proxy.send_event(UserEvent::IconFrame(generation, f)).is_err() {
+                if proxy
+                    .send_event(UserEvent::IconFrame(generation, f))
+                    .is_err()
+                {
                     return;
                 }
                 std::thread::sleep(Duration::from_millis(35));
