@@ -15,6 +15,9 @@ use crate::settings::{AfterWake, Mode, OnLock, Settings};
 
 /// How often Virtual tells macOS the user is active.
 const ACTIVITY_EVERY: Duration = Duration::from_secs(30);
+/// The first move of a session comes once the user has been idle this long,
+/// so turning Fidget on shows it working without a long wait.
+const FIRST_MOVE_AFTER: Duration = Duration::from_secs(5);
 /// After a wake, how long to wait after the user's first input before moving.
 const AFTER_WAKE_GRACE: Duration = Duration::from_secs(10);
 
@@ -148,6 +151,8 @@ pub struct Engine {
     last_stop: Option<StopReason>,
     holding: Option<bool>,
     next_move: Option<Instant>,
+    /// The next move is the first of the session.
+    first_move: bool,
     next_activity: Option<Instant>,
     idle: IdleTracker,
     rng: Rng,
@@ -172,6 +177,7 @@ impl Engine {
             last_stop: None,
             holding: None,
             next_move: None,
+            first_move: false,
             next_activity: None,
             idle: IdleTracker::default(),
             rng,
@@ -464,7 +470,11 @@ impl Engine {
     }
 
     fn try_move(&mut self, ctx: &Context, out: &mut Vec<Action>) {
-        let gap = self.gap();
+        let gap = if self.first_move {
+            FIRST_MOVE_AFTER
+        } else {
+            self.gap()
+        };
         // Never under the user's hand, never with the display off or right after a wake.
         let user_idle = self.idle.user_idle(ctx.now);
         let blocked_until = self.no_input_until.filter(|t| *t > ctx.now);
@@ -524,6 +534,7 @@ impl Engine {
 
     fn after_move(&mut self, now: Instant, took: Duration) {
         self.moves += 1;
+        self.first_move = false;
         self.idle.injected(now + took);
         self.next_move = Some(now + took + self.gap());
     }
@@ -546,8 +557,8 @@ impl Engine {
 
     fn schedule_first(&mut self, ctx: &Context) {
         if self.moving_mode() {
-            let gap = self.gap();
-            self.next_move = Some(ctx.now + gap);
+            self.first_move = true;
+            self.next_move = Some(ctx.now + FIRST_MOVE_AFTER);
             self.next_activity = None;
         } else {
             self.next_move = None;
@@ -949,6 +960,18 @@ mod tests {
         r.sys(SystemEvent::MovePermission(true));
         let a = r.run(Duration::from_secs(120));
         assert!(moves(&a) >= 1);
+    }
+
+    #[test]
+    fn first_move_comes_soon_after_turning_on() {
+        let mut r = Rig::new(Mode::Personified);
+        r.cmd(Command::TurnOn(None));
+        r.user_input();
+        // The user clicked the menu just now, so nothing for the first few seconds.
+        assert_eq!(moves(&r.run(Duration::from_secs(4))), 0);
+        assert_eq!(moves(&r.run(Duration::from_secs(3))), 1);
+        // After that, the usual gap (about 40 s on Medium) applies.
+        assert_eq!(moves(&r.run(Duration::from_secs(2))), 0);
     }
 
     #[test]
