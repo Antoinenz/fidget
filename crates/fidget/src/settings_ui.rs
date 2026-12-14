@@ -85,6 +85,15 @@ pub fn run(welcome: bool, page: Option<&str>) -> eframe::Result {
         .with_resizable(false)
         .with_maximize_button(false)
         .with_title("Fidget");
+    // On macOS the window draws under a see-through title bar, like the
+    // system's own settings, with the traffic lights over the sidebar.
+    #[cfg(target_os = "macos")]
+    {
+        viewport = viewport
+            .with_fullsize_content_view(true)
+            .with_titlebar_shown(false)
+            .with_title_shown(false);
+    }
     #[cfg(not(target_os = "macos"))]
     if let Ok(icon) =
         eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/icon-256.png"))
@@ -213,13 +222,16 @@ impl eframe::App for SettingsApp {
         self.menu_commands(&ctx);
         self.poll_update();
         if self.page == Page::Welcome {
+            // Nothing sits under the traffic lights here, so no room for
+            // them is needed.
             egui::CentralPanel::default()
-                .frame(page_frame(ui))
+                .frame(page_frame(ui).inner_margin(egui::Margin::symmetric(20, 12)))
                 .show(ui, |ui| self.welcome(ui));
         } else {
             egui::Panel::left("nav")
                 .resizable(false)
                 .exact_size(180.0)
+                .frame(egui::Frame::side_top_panel(ui.style()).fill(sidebar_fill(ui)))
                 .show(ui, |ui| self.nav(ui));
             egui::CentralPanel::default()
                 .frame(page_frame(ui))
@@ -243,6 +255,7 @@ impl eframe::App for SettingsApp {
                     });
                 });
         }
+        drag_strip(ui);
         // Save when the user lets go of a slider, and right away for everything else.
         if !ctx.input(|i| i.pointer.any_down()) {
             self.commit();
@@ -259,7 +272,7 @@ impl eframe::App for SettingsApp {
 
 impl SettingsApp {
     fn nav(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(14.0);
+        ui.add_space(14.0 + TITLE_BAR);
         for p in Page::NAV {
             let selected = self.page == p;
             let (rect, r) =
@@ -710,7 +723,38 @@ fn style(ctx: &egui::Context) {
 }
 
 fn page_frame(ui: &egui::Ui) -> egui::Frame {
-    egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin::symmetric(20, 12))
+    egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin {
+        left: 20,
+        right: 20,
+        // Half the title bar: the page title then lines up with the first
+        // item in the sidebar.
+        top: 12 + (TITLE_BAR / 2.0) as i8,
+        bottom: 12,
+    })
+}
+
+/// The height of the see-through title bar the window draws under.
+const TITLE_BAR: f32 = if cfg!(target_os = "macos") { 24.0 } else { 0.0 };
+
+/// Lets the window be dragged by the strip where the title bar would be.
+fn drag_strip(ui: &mut egui::Ui) {
+    if TITLE_BAR == 0.0 {
+        return;
+    }
+    let rect = ui.ctx().content_rect();
+    let strip = egui::Rect::from_min_size(rect.min, Vec2::new(rect.width(), TITLE_BAR + 6.0));
+    let r = ui.interact(strip, egui::Id::unique("title_bar"), Sense::drag());
+    if r.drag_started() {
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+    }
+}
+
+fn sidebar_fill(ui: &egui::Ui) -> Color32 {
+    if ui.visuals().dark_mode {
+        Color32::from_gray(36)
+    } else {
+        Color32::from_gray(236)
+    }
 }
 
 fn heading(ui: &mut egui::Ui, text: &str) {
