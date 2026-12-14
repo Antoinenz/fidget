@@ -63,7 +63,12 @@ fn main() -> ExitCode {
         Some("settings-window") => {
             init_log("settings");
             let welcome = args.iter().any(|a| a == "--welcome");
-            match settings_ui::run(welcome) {
+            let page = args
+                .iter()
+                .position(|a| a == "--page")
+                .and_then(|i| args.get(i + 1))
+                .map(String::as_str);
+            match settings_ui::run(welcome, page) {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(e) => fail(&format!("The settings window couldn't open: {e}")),
             }
