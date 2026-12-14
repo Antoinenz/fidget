@@ -1,0 +1,19 @@
+[package]
+name = "fidget-update"
+description = "Fidget's updater: GitHub Releases, Ed25519-signed checksums, in-place install."
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ed25519-dalek = "3.0.0"
+flate2 = "1.1.11"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+self-replace = "1.5.1"
+serde_json.workspace = true
+sha2 = "0.11.3"
+tar = "0.4.46"
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
