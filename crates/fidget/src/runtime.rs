@@ -245,8 +245,11 @@ fn start_mover(p: Shared, generation: Arc<AtomicU64>) -> Sender<Vec<Step>> {
                     let base = match (expected, now) {
                         (Some(e), Some(n)) if e.dist(n) <= 3.0 => Some(n),
                         (Some(e), Some(n)) if before.is_some_and(|b| b.dist(n) <= 3.0) => Some(e),
-                        (Some(_), Some(_)) => {
-                            log::debug!("pointer moved by the user; stopping this move");
+                        (Some(e), Some(n)) => {
+                            log::info!(
+                                "stopped a move: pointer at ({:.0}, {:.0}), expected ({:.0}, {:.0})",
+                                n.x, n.y, e.x, e.y
+                            );
                             break;
                         }
                         (_, n) => n,
