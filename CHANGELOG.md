@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- The menu bar icon sits in the middle when Fidget is off, and moves into place with its waves when it turns on.
+- No version number in the tray menu. It's still on the About page.
+- On a Mac, the settings window runs right up under the title bar.
+- The mode cards are all the same height, scroll bars are thinner and only show when you scroll, and the text is easier to read.
+
 ## 0.1.2
 
 - On a Mac, updates work from an account that can't write to Applications: macOS asks for an administrator, with Touch ID where it can.
