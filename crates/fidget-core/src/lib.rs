@@ -2,3 +2,4 @@
 
 pub mod duration;
 pub mod rng;
+pub mod settings;
