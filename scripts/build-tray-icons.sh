@@ -4,7 +4,8 @@
 # Needs macOS (sips). Run after changing a tray SVG and commit the results.
 set -euo pipefail
 cd "$(dirname "$0")/../assets/tray"
-for state in off on paused; do
+for svg in *.svg; do
+    state=${svg%.svg}
     sips -s format png -Z 44 "$state.svg" --out "$state-black.png" >/dev/null
     sed 's/#000/#fff/g' "$state.svg" > "/tmp/fidget-$state-white.svg"
     sips -s format png -Z 44 "/tmp/fidget-$state-white.svg" --out "$state-white.png" >/dev/null
