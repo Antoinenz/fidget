@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Fidget
+GenericName=Keep Awake
+Comment=Keep the computer awake and your status active
+Exec=fidget
+Icon=fidget
+Terminal=false
+Categories=Utility;
+Keywords=awake;sleep;caffeine;jiggle;mouse;idle;

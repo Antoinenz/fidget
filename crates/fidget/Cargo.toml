@@ -31,3 +31,16 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.101", features = ["Win32_System_Registry", "Win32_System_Console"] }
+
+[package.metadata.deb]
+name = "fidget"
+maintainer = "Antoine Rossi"
+section = "utils"
+extended-description = "Keeps the computer awake and your status active from the tray: Classic and Personified modes move the pointer, Virtual mode only holds off idle sleep. Turns off when you put the computer to sleep yourself."
+depends = "$auto"
+assets = [
+    ["target/release/fidget", "usr/bin/", "755"],
+    ["../../packaging/linux/fidget.desktop", "usr/share/applications/", "644"],
+    ["../../assets/icon-256.png", "usr/share/icons/hicolor/256x256/apps/fidget.png", "644"],
+    ["../../README.md", "usr/share/doc/fidget/README.md", "644"],
+]
