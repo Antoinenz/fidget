@@ -1,0 +1,25 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.33000,0.84000,0.66000,1.00000",
+      "srgb:0.06000,0.52000,0.46000,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        { "glass": true, "image-name": "pointer.svg", "name": "pointer" }
+      ],
+      "shadow": { "kind": "neutral", "opacity": 0.5 },
+      "translucency": { "enabled": true, "value": 0.1 }
+    },
+    {
+      "layers": [
+        { "image-name": "motion.svg", "name": "motion", "opacity": 0.7 }
+      ],
+      "shadow": { "kind": "neutral", "opacity": 0.2 },
+      "translucency": { "enabled": false, "value": 0 }
+    }
+  ],
+  "supported-platforms": { "squares": ["macOS"] }
+}
