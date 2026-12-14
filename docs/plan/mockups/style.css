@@ -1,0 +1,51 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;color:#1d1d1f;-webkit-font-smoothing:antialiased}
+.desk{width:100%;height:100vh;background:linear-gradient(135deg,#a9d8c9,#6fb3c2 55%,#4f7fa8);position:relative;overflow:hidden}
+.bar{height:28px;background:rgba(246,246,246,.72);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:flex-end;gap:18px;padding:0 14px;font-weight:500}
+.bar .tray{width:22px;height:22px;color:#000;display:flex}
+.bar .tray.act{background:rgba(0,0,0,.12);border-radius:5px;width:30px;justify-content:center}
+.menu{position:absolute;background:rgba(240,240,240,.86);backdrop-filter:blur(30px);border-radius:10px;box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.25);padding:5px;width:272px}
+.mi{display:flex;align-items:center;height:24px;padding:0 10px 0 24px;border-radius:5px;position:relative}
+.mi.hi{background:#12857a;color:#fff}
+.mi .k{margin-left:auto;color:#8a8a8e}.mi.hi .k{color:#d8f1ec}
+.mi .chev{margin-left:auto;color:#8a8a8e}
+.mi .ck{position:absolute;left:8px;font-size:12px}
+.mi.dis{color:#a5a5a9}
+.sep{height:1px;background:rgba(0,0,0,.1);margin:5px 10px}
+.status{padding:6px 10px 6px 12px;display:flex;gap:10px;align-items:center}
+.status .dot{width:10px;height:10px;border-radius:50%;background:#1fb894;box-shadow:0 0 0 3px rgba(31,184,148,.2)}
+.status b{font-weight:600}.status small{display:block;color:#6e6e73;font-size:12px}
+.foot{color:#8a8a8e;font-size:11px;padding:2px 12px 4px}
+.win{position:absolute;left:40px;top:30px;width:680px;height:470px;background:#fff;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 20px 50px rgba(0,0,0,.3);display:flex;overflow:hidden}
+.side{width:190px;background:#f3f3f4;border-right:1px solid #e3e3e6;padding:44px 8px 8px}
+.side .lights{position:absolute;left:16px;top:16px;display:flex;gap:8px}
+.side .lights i{width:12px;height:12px;border-radius:50%;display:block}
+.nav{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:6px;color:#3a3a3c}
+.nav.on{background:#dcefeb;color:#0b5f57;font-weight:600}
+.nav svg{width:15px;height:15px}
+.pane{flex:1;padding:22px 28px;overflow:hidden}
+.pane h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.pane .lead{color:#6e6e73;margin-bottom:18px}
+.group{border:1px solid #e5e5ea;border-radius:10px;margin-bottom:16px}
+.group h2{font-size:11px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px 2px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid #efeff2}
+.row:first-child{border-top:0}
+.row .t{flex:1}.row .t small{display:block;color:#6e6e73;font-size:12px}
+.sw{width:32px;height:19px;border-radius:10px;background:#d1d1d6;position:relative;flex:none}
+.sw::after{content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sw.on{background:#12857a}.sw.on::after{left:15px}
+.sel{border:1px solid #d1d1d6;border-radius:6px;padding:3px 22px 3px 9px;position:relative;background:#fff}
+.sel::after{content:"⌄";position:absolute;right:7px;top:0;color:#6e6e73}
+.note{display:flex;gap:10px;background:#eef8f5;border-radius:10px;padding:12px 14px;color:#0b5f57;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.card{border:1px solid #e5e5ea;border-radius:10px;padding:12px;position:relative}
+.card.on{border:2px solid #12857a;padding:11px;background:#f6fbfa}
+.card b{display:block;margin-top:8px}.card small{display:block;color:#6e6e73;font-size:12px;margin-top:3px}
+.card svg{width:100%;height:66px;background:#f4f5f6;border-radius:7px}
+.card.on svg{background:#e6f3f0}
+.slider{display:flex;align-items:center;gap:10px;flex:none;width:190px}
+.slider .tr{flex:1;height:4px;border-radius:2px;background:#d1d1d6;position:relative}
+.slider .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#12857a}
+.slider .tr b{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:-6px;box-shadow:0 0 0 .5px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.25)}
+.slider span{width:46px;text-align:right;color:#3a3a3c;font-variant-numeric:tabular-nums}
+.bar .x{width:18px;height:14px;border-radius:4px;background:rgba(0,0,0,.28);display:block}
