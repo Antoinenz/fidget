@@ -1,0 +1,13 @@
+[package]
+name = "fidget-core"
+description = "Sessions, settings and pointer movement for Fidget. No OS calls."
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+toml.workspace = true
