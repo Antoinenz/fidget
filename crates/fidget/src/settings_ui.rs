@@ -690,6 +690,18 @@ fn style(ctx: &egui::Context) {
         s.visuals.widgets.inactive.corner_radius = CornerRadius::same(6);
         s.visuals.widgets.hovered.corner_radius = CornerRadius::same(6);
         s.visuals.widgets.active.corner_radius = CornerRadius::same(6);
+        // Overlay bars like the system's: hidden until you scroll or point
+        // at them, thin, with no track.
+        s.spacing.scroll = egui::style::ScrollStyle {
+            bar_width: 8.0,
+            floating_width: 5.0,
+            bar_outer_margin: 2.0,
+            active_background_opacity: 0.0,
+            interact_background_opacity: 0.0,
+            active_handle_opacity: 0.35,
+            interact_handle_opacity: 0.55,
+            ..egui::style::ScrollStyle::floating()
+        };
         s.text_styles
             .insert(egui::TextStyle::Body, egui::FontId::proportional(14.0));
         s.text_styles
