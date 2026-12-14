@@ -107,6 +107,7 @@ impl SettingsApp {
     fn new(cc: &eframe::CreationContext<'_>, page: Page) -> Self {
         #[cfg(target_os = "macos")]
         crate::mac::show_in_dock();
+        crate::fonts::install(&cc.egui_ctx);
         style(&cc.egui_ctx);
         let (settings, error) = Settings::load(&paths::settings_path());
         let icon = load_icon(&cc.egui_ctx);
@@ -179,7 +180,7 @@ impl eframe::App for SettingsApp {
                 .show(ui, |ui| {
                     egui::ScrollArea::vertical().show(ui, |ui| {
                         ui.add_space(14.0);
-                        ui.label(RichText::new(self.page.title()).size(20.0).strong());
+                        ui.label(semibold(self.page.title()).size(20.0));
                         ui.add_space(4.0);
                         match self.page {
                             Page::General => self.general(ui),
@@ -253,7 +254,7 @@ impl SettingsApp {
                 ui.add(egui::Image::new(icon).fit_to_exact_size(Vec2::splat(72.0)));
             }
             ui.add_space(6.0);
-            ui.label(RichText::new("Fidget").size(22.0).strong());
+            ui.label(semibold("Fidget").size(22.0));
             let place = if cfg!(target_os = "macos") {
                 "Fidget lives in the menu bar, at the top right of the screen."
             } else if cfg!(windows) {
@@ -264,7 +265,7 @@ impl SettingsApp {
             ui.label(place);
             ui.add_space(12.0);
         });
-        ui.label(RichText::new("Pick how it keeps the computer awake").strong());
+        ui.label(semibold("Pick how it keeps the computer awake"));
         ui.add_space(4.0);
         self.mode_cards(ui);
         ui.add_space(10.0);
@@ -621,7 +622,7 @@ impl SettingsApp {
                 ui.add(egui::Image::new(icon).fit_to_exact_size(Vec2::splat(64.0)));
             }
             ui.vertical(|ui| {
-                ui.label(RichText::new("Fidget").size(18.0).strong());
+                ui.label(semibold("Fidget").size(18.0));
                 ui.label(format!("Version {}", env!("CARGO_PKG_VERSION")));
                 ui.label("MIT licence. Copyright 2026 Antoine Rossi.");
             });
@@ -655,6 +656,10 @@ fn accent(ui: &egui::Ui) -> Color32 {
     } else {
         ACCENT
     }
+}
+
+fn semibold(text: &str) -> RichText {
+    RichText::new(text).family(egui::FontFamily::Name(crate::fonts::SEMIBOLD.into()))
 }
 
 fn style(ctx: &egui::Context) {
@@ -833,7 +838,7 @@ fn card_body(
                     ui.visuals().weak_text_color()
                 },
             );
-            ui.label(RichText::new(mode.name()).strong());
+            ui.label(semibold(mode.name()));
             ui.label(RichText::new(desc).size(12.0).weak());
         }
     }

@@ -7,6 +7,7 @@
 
 mod app;
 mod autostart;
+mod fonts;
 mod ipc;
 #[cfg(target_os = "macos")]
 mod mac;
