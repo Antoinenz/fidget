@@ -8,12 +8,15 @@
 mod app;
 mod autostart;
 mod fonts;
+mod help;
 mod ipc;
 #[cfg(target_os = "macos")]
 mod mac;
 mod notify;
 mod paths;
 mod runtime;
+#[cfg(target_os = "macos")]
+mod settings_menu;
 mod settings_ui;
 mod theme;
 

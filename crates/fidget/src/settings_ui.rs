@@ -55,6 +55,10 @@ struct SettingsApp {
     icon: Option<egui::TextureHandle>,
     update: UpdateState,
     shortcut_text: String,
+    /// The app reports Fidget as on.
+    on: bool,
+    #[cfg(target_os = "macos")]
+    menu: crate::settings_menu::NativeMenu,
 }
 
 enum UpdateState {
@@ -80,7 +84,7 @@ pub fn run(welcome: bool, page: Option<&str>) -> eframe::Result {
         .with_inner_size([720.0, 520.0])
         .with_resizable(false)
         .with_maximize_button(false)
-        .with_title("Fidget Settings");
+        .with_title("Fidget");
     #[cfg(not(target_os = "macos"))]
     if let Ok(icon) =
         eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/icon-256.png"))
@@ -97,7 +101,7 @@ pub fn run(welcome: bool, page: Option<&str>) -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "Fidget Settings",
+        "Fidget",
         options,
         Box::new(move |cc| Ok(Box::new(SettingsApp::new(cc, start)))),
     )
@@ -122,6 +126,9 @@ impl SettingsApp {
             last_poll: Instant::now() - Duration::from_secs(10),
             icon,
             update: UpdateState::Idle,
+            on: false,
+            #[cfg(target_os = "macos")]
+            menu: crate::settings_menu::NativeMenu::install(&cc.egui_ctx),
         };
         app.poll();
         app
@@ -136,10 +143,42 @@ impl SettingsApp {
         match ipc::send(&Request::Status) {
             Ok(r) => {
                 self.running = true;
+                self.on = r.status.is_some_and(|s| s.state != "off");
                 self.permission = r.permission;
             }
             Err(_) => self.running = false,
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn menu_commands(&mut self, ctx: &egui::Context) {
+        use crate::settings_menu::Cmd;
+        for cmd in self.menu.commands() {
+            match cmd {
+                Cmd::Toggle => self.send(Request::Toggle),
+                Cmd::TurnOnFor(len) => self.send(Request::On {
+                    length: Some(len.to_string()),
+                    mode: None,
+                }),
+                Cmd::SetMode(m) => self.settings.mode = m,
+                Cmd::Close => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+                Cmd::Quit => {
+                    self.commit();
+                    let _ = ipc::send(&Request::Quit);
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+                Cmd::Help(link) => crate::help::open(link),
+            }
+        }
+        self.menu.sync(self.running, self.on, self.settings.mode);
+    }
+
+    /// Sends a command to the running app, then asks for its state again.
+    #[cfg(target_os = "macos")]
+    fn send(&mut self, req: Request) {
+        let _ = ipc::send(&req);
+        self.last_poll = Instant::now() - Duration::from_secs(10);
+        self.poll();
     }
 
     /// Saves and tells the app, when something changed.
@@ -162,9 +201,16 @@ impl SettingsApp {
 }
 
 impl eframe::App for SettingsApp {
+    #[cfg(target_os = "macos")]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        raw_input.events.extend(self.menu.edit_events());
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.poll();
+        #[cfg(target_os = "macos")]
+        self.menu_commands(&ctx);
         self.poll_update();
         if self.page == Page::Welcome {
             egui::CentralPanel::default()
@@ -582,6 +628,9 @@ impl SettingsApp {
         ui.add_space(12.0);
         if ui.link("github.com/Antoinenz/fidget").clicked() {
             crate::open_url("https://github.com/Antoinenz/fidget");
+        }
+        if ui.link("Help").clicked() {
+            crate::help::open(crate::help::HelpLink::Guide);
         }
         if ui.link("Open the settings folder").clicked() {
             crate::open_url(&paths::config_dir().to_string_lossy());
