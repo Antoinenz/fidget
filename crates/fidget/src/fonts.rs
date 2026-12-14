@@ -72,7 +72,10 @@ fn face(bytes: Vec<u8>, weight: Option<f32>) -> FontData {
     let mut data = FontData::from_owned(bytes);
     if let Some(w) = weight {
         data.tweak = FontTweak {
-            coords: VariationCoords::new([(b"wght", w)]),
+            // SF's default optical size is for display text; text sizes
+            // want the smallest, which is wider spaced and easier to read.
+            // Fonts without these axes ignore them.
+            coords: VariationCoords::new([(b"wght", w), (b"opsz", 17.0)]),
             ..Default::default()
         };
     }
