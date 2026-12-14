@@ -99,10 +99,10 @@ impl StopReason {
     pub fn sentence(self) -> &'static str {
         match self {
             StopReason::User => "Turned off",
-            StopReason::Timer => "Turned off when the time ran out",
-            StopReason::Battery => "Turned off because the battery is low",
-            StopReason::Slept => "Turned off when the computer went to sleep",
-            StopReason::DisplayOff => "Turned off when the display was turned off",
+            StopReason::Timer => "Time's up",
+            StopReason::Battery => "Turned off, battery's low",
+            StopReason::Slept => "Turned off when the computer slept",
+            StopReason::DisplayOff => "Turned off with the display",
             StopReason::LidClosed => "Turned off when the lid closed",
             StopReason::Locked => "Turned off when the screen locked",
         }
@@ -597,21 +597,19 @@ impl Engine {
         let needs_permission = mode.moves_pointer() && !self.can_move;
         let (state, headline) = match self.phase {
             Phase::On => ("on", format!("On: {}", mode.name())),
-            Phase::Paused(PauseReason::Locked) => {
-                ("paused", "Paused while the screen is locked".into())
-            }
+            Phase::Paused(PauseReason::Locked) => ("paused", "Paused while locked".into()),
             Phase::Off | Phase::Suspended(_) => ("off", "Off".into()),
         };
         let detail = if self.is_on() {
             if needs_permission {
-                format!("{} needs permission to move the pointer", mode.name())
+                "Can't move the mouse yet".into()
             } else {
                 match self.ends_at {
-                    None => "Until you turn it off".into(),
+                    None => String::new(),
                     Some(end) => {
                         let left = (end - wall).to_std().unwrap_or(Duration::ZERO);
                         format!(
-                            "Turns off at {}, in {}",
+                            "Until {} ({} left)",
                             end.format("%H:%M"),
                             format_remaining(left)
                         )
@@ -805,7 +803,7 @@ mod tests {
         let c = r.ctx();
         assert_eq!(
             r.e.status(c.wall).detail,
-            "Turned off when the computer went to sleep"
+            "Turned off when the computer slept"
         );
     }
 
@@ -924,7 +922,7 @@ mod tests {
             Duration::from_secs(15 * 60),
         ))));
         let c = r.ctx();
-        assert_eq!(r.e.status(c.wall).detail, "Turns off at 09:15, in 15 min");
+        assert_eq!(r.e.status(c.wall).detail, "Until 09:15 (15 min left)");
         let next = r.e.next_wakeup(&r.ctx()).unwrap();
         assert!(next <= r.ctx().now + Duration::from_secs(15 * 60));
         let a = r.run(Duration::from_secs(15 * 60 + 1));
@@ -943,7 +941,7 @@ mod tests {
         let c = r.ctx();
         let st = r.e.status(c.wall);
         assert_eq!(st.state, "on");
-        assert!(st.detail.starts_with("Turns off at 17:30"), "{}", st.detail);
+        assert!(st.detail.starts_with("Until 17:30"), "{}", st.detail);
     }
 
     #[test]

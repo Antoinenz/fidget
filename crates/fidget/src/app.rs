@@ -334,7 +334,7 @@ fn build_menu(
     if st.is_some_and(|x| x.needs_permission) {
         let _ = menu.append(&MenuItem::with_id(
             "permission",
-            "Allow pointer moves…",
+            "Allow mouse movement…",
             true,
             None,
         ));
