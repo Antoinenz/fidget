@@ -256,21 +256,21 @@ impl SettingsApp {
             ui.add_space(6.0);
             ui.label(semibold("Fidget").size(22.0));
             let place = if cfg!(target_os = "macos") {
-                "Fidget lives in the menu bar, at the top right of the screen."
+                "You'll find it up in the menu bar."
             } else if cfg!(windows) {
-                "Fidget lives in the notification area. If you can't see it, click the arrow next to the clock and drag it out."
+                "You'll find it in the tray by the clock. If it's hidden, click the little arrow."
             } else {
-                "Fidget lives in the panel's tray."
+                "You'll find it in the tray."
             };
             ui.label(place);
             ui.add_space(12.0);
         });
-        ui.label(semibold("Pick how it keeps the computer awake"));
+        ui.label(semibold("Pick a mode"));
         ui.add_space(4.0);
         self.mode_cards(ui);
         ui.add_space(10.0);
         group(ui, |ui| {
-            row(ui, "Start Fidget when you log in", None, |ui| {
+            row(ui, "Open at login", None, |ui| {
                 toggle(ui, &mut self.settings.start_at_login);
             });
         });
@@ -287,37 +287,29 @@ impl SettingsApp {
     }
 
     fn general(&mut self, ui: &mut egui::Ui) {
-        lead(ui, "How Fidget starts and how long it stays on.");
         let s = &mut self.settings;
         group(ui, |ui| {
-            row(ui, "Start Fidget when you log in", None, |ui| {
+            row(ui, "Open at login", None, |ui| {
                 toggle(ui, &mut s.start_at_login)
             });
-            row(ui, "Turn on when Fidget opens", None, |ui| {
+            row(ui, "Turn on when it opens", None, |ui| {
                 toggle(ui, &mut s.start_on_launch)
             });
-            row(
-                ui,
-                "Stay on for",
-                Some("When you turn it on without picking a length."),
-                |ui| {
-                    let mut choices: Vec<SessionLength> = SessionLength::menu_choices().to_vec();
-                    choices.push(SessionLength::Indefinite);
-                    egui::ComboBox::from_id_salt("len")
-                        .selected_text(s.default_duration.label())
-                        .show_ui(ui, |ui| {
-                            for c in choices {
-                                ui.selectable_value(&mut s.default_duration, c, c.label());
-                            }
-                        });
-                },
-            );
+            row(ui, "Stay on for", None, |ui| {
+                let mut choices: Vec<SessionLength> = SessionLength::menu_choices().to_vec();
+                choices.push(SessionLength::Indefinite);
+                egui::ComboBox::from_id_salt("len")
+                    .selected_text(s.default_duration.label())
+                    .show_ui(ui, |ui| {
+                        for c in choices {
+                            ui.selectable_value(&mut s.default_duration, c, c.label());
+                        }
+                    });
+            });
             row(
                 ui,
                 "Shortcut",
-                Some(
-                    "Turns Fidget on and off from anywhere. For example Alt+Super+J or Ctrl+Alt+J.",
-                ),
+                Some("Turns it on and off from anywhere"),
                 |ui| {
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut self.shortcut_text).desired_width(140.0),
@@ -333,18 +325,18 @@ impl SettingsApp {
                 },
             );
             if cfg!(target_os = "macos") {
-                row(ui, "Show the time left in the menu bar", None, |ui| {
+                row(ui, "Show time left in the menu bar", None, |ui| {
                     toggle(ui, &mut s.show_time_in_menu_bar)
                 });
             }
-            row(ui, "Tell me when Fidget turns itself off", None, |ui| {
+            row(ui, "Notify me when it turns off", None, |ui| {
                 toggle(ui, &mut s.notifications)
             });
         });
         if !self.running {
             ui.add_space(8.0);
             ui.label(
-                RichText::new("Fidget isn't running. Changes apply the next time it opens.").weak(),
+                RichText::new("Fidget isn't running, so this kicks in next time it opens.").weak(),
             );
         }
     }
@@ -356,11 +348,9 @@ impl SettingsApp {
             for m in Mode::ALL {
                 let selected = self.settings.mode == m;
                 let desc = match m {
-                    Mode::Classic => "Moves the pointer a few pixels and back on a fixed beat.",
-                    Mode::Personified => {
-                        "Drifts the pointer in curves and pauses, like a hand on the mouse."
-                    }
-                    Mode::Virtual => "Leaves the pointer alone. Asks the system to stay awake.",
+                    Mode::Classic => "Nudges the mouse back and forth.",
+                    Mode::Personified => "Moves the mouse around like a person would.",
+                    Mode::Virtual => "Keeps things awake without touching the mouse.",
                 };
                 if card(ui, w, m, selected, desc).clicked() {
                     self.settings.mode = m;
@@ -370,7 +360,6 @@ impl SettingsApp {
     }
 
     fn modes(&mut self, ui: &mut egui::Ui) {
-        lead(ui, "Pick how Fidget keeps the computer awake.");
         self.mode_cards(ui);
         ui.add_space(10.0);
         if self.settings.mode.moves_pointer()
@@ -392,7 +381,7 @@ impl SettingsApp {
                     row(ui, "Distance", None, |ui| {
                         ui.add(egui::Slider::new(&mut s.classic.distance, 1..=50).suffix(" px"));
                     });
-                    row(ui, "Every", None, |ui| {
+                    row(ui, "How often", None, |ui| {
                         let mut secs = s.classic.interval.as_secs() as u32;
                         ui.add(
                             egui::Slider::new(&mut secs, 5..=600)
@@ -414,48 +403,31 @@ impl SettingsApp {
                                 }
                             });
                     });
-                    row(
-                        ui,
-                        "Hide the movement",
-                        Some("Sends a move of zero pixels. The pointer doesn't visibly move."),
-                        |ui| toggle(ui, &mut s.classic.hide_movement),
-                    );
+                    row(ui, "Invisible moves", Some("The pointer stays put"), |ui| {
+                        toggle(ui, &mut s.classic.hide_movement)
+                    });
                 });
             }
             Mode::Personified => {
                 heading(ui, "Personified");
                 group(ui, |ui| {
-                    row(
-                        ui,
-                        "How busy",
-                        Some("About every 90 s, 40 s or 15 s."),
-                        |ui| {
-                            // The row lays out right to left, so add the choices in reverse.
-                            for (a, label) in [
-                                (Activity::Busy, "Busy"),
-                                (Activity::Medium, "Medium"),
-                                (Activity::Calm, "Calm"),
-                            ] {
-                                ui.selectable_value(&mut s.personified.activity, a, label);
-                            }
-                        },
-                    );
+                    row(ui, "How busy", None, |ui| {
+                        // The row lays out right to left, so add the choices in reverse.
+                        for (a, label) in [
+                            (Activity::Busy, "Busy"),
+                            (Activity::Medium, "Medium"),
+                            (Activity::Calm, "Calm"),
+                        ] {
+                            ui.selectable_value(&mut s.personified.activity, a, label);
+                        }
+                    });
                     row(ui, "Area", None, |ui| {
                         ui.selectable_value(&mut s.personified.area, Area::Screen, "Whole screen");
-                        ui.selectable_value(
-                            &mut s.personified.area,
-                            Area::Near,
-                            "Near the pointer",
-                        );
+                        ui.selectable_value(&mut s.personified.area, Area::Near, "Close by");
                     });
-                    row(
-                        ui,
-                        "Return to where it was",
-                        Some(
-                            "Puts the pointer back when Fidget turns off, if you haven't moved it.",
-                        ),
-                        |ui| toggle(ui, &mut s.personified.return_home),
-                    );
+                    row(ui, "Put the mouse back after", None, |ui| {
+                        toggle(ui, &mut s.personified.return_home)
+                    });
                 });
             }
             Mode::Virtual => {
@@ -464,33 +436,26 @@ impl SettingsApp {
                     row(
                         ui,
                         "Let the display sleep",
-                        Some("The computer stays awake; the screen turns off as usual."),
+                        Some("The screen can still turn off"),
                         |ui| toggle(ui, &mut s.virtual_mode.display_sleep),
                     );
                 });
                 ui.add_space(6.0);
-                ui.label(
-                    RichText::new(
-                        "Chat apps that judge idle time by mouse and keyboard input may still show you as away.",
-                    )
-                    .weak(),
-                );
+                ui.label(RichText::new("Some chat apps might still show you as away.").weak());
             }
         }
     }
 
     fn sleep(&mut self, ui: &mut egui::Ui) {
-        lead(ui, "Fidget only blocks sleep that comes from being idle.");
         note(ui, |ui| {
             ui.label(
-                "When you put the computer to sleep yourself, with the menu, the power button or the lid, \
-                 Fidget turns off and won't wake it.",
+                "If you put the computer to sleep yourself, Fidget turns off and lets it sleep.",
             );
         });
         ui.add_space(10.0);
         let s = &mut self.settings;
         group(ui, |ui| {
-            row(ui, "After the computer wakes", None, |ui| {
+            row(ui, "After waking up", None, |ui| {
                 egui::ComboBox::from_id_salt("wake")
                     .selected_text(match s.power.after_wake {
                         AfterWake::StayOff => "Stay off",
@@ -518,31 +483,20 @@ impl SettingsApp {
                         }
                     });
             });
-            row(
-                ui,
-                "Turn off below this battery level",
-                Some("Only while on battery."),
-                |ui| {
-                    egui::ComboBox::from_id_salt("battery")
-                        .selected_text(battery_label(s.power.battery_floor))
-                        .show_ui(ui, |ui| {
-                            for b in [0u8, 5, 10, 15, 20, 30, 40, 50] {
-                                ui.selectable_value(
-                                    &mut s.power.battery_floor,
-                                    b,
-                                    battery_label(b),
-                                );
-                            }
-                        });
-                },
-            );
+            row(ui, "Turn off on low battery", None, |ui| {
+                egui::ComboBox::from_id_salt("battery")
+                    .selected_text(battery_label(s.power.battery_floor))
+                    .show_ui(ui, |ui| {
+                        for b in [0u8, 5, 10, 15, 20, 30, 40, 50] {
+                            ui.selectable_value(&mut s.power.battery_floor, b, battery_label(b));
+                        }
+                    });
+            });
             let virtual_mode = s.mode == Mode::Virtual;
             row(
                 ui,
                 "Let the display sleep",
-                Some(
-                    "Virtual mode only. The other modes move the pointer, which wakes the display.",
-                ),
+                Some("Virtual mode only"),
                 |ui| {
                     ui.add_enabled_ui(virtual_mode, |ui| {
                         toggle(ui, &mut s.virtual_mode.display_sleep)
@@ -553,13 +507,11 @@ impl SettingsApp {
     }
 
     fn updates(&mut self, ui: &mut egui::Ui) {
-        lead(
-            ui,
-            &format!("You have version {}.", env!("CARGO_PKG_VERSION")),
-        );
+        ui.label(RichText::new(format!("Version {}", env!("CARGO_PKG_VERSION"))).weak());
+        ui.add_space(6.0);
         let method = fidget_update::method();
         group(ui, |ui| {
-            row(ui, "Check for updates once a day", None, |ui| {
+            row(ui, "Check for updates automatically", None, |ui| {
                 ui.add_enabled_ui(method.automatic(), |ui| {
                     toggle(ui, &mut self.settings.updates.check)
                 });
@@ -588,12 +540,12 @@ impl SettingsApp {
                     ui.spinner();
                 }
                 UpdateState::UpToDate => {
-                    ui.label("Fidget is up to date.");
+                    ui.label("You're up to date.");
                 }
                 UpdateState::Available(rel) => {
                     ui.label(format!(
-                        "Version {} is available. Use \"Update to {}\" in the menu.",
-                        rel.version, rel.version
+                        "Version {} is out. Update from the menu.",
+                        rel.version
                     ));
                 }
                 UpdateState::Failed(e) => {
@@ -624,27 +576,16 @@ impl SettingsApp {
             ui.vertical(|ui| {
                 ui.label(semibold("Fidget").size(18.0));
                 ui.label(format!("Version {}", env!("CARGO_PKG_VERSION")));
-                ui.label("MIT licence. Copyright 2026 Antoine Rossi.");
+                ui.label("By Antoine Rossi. MIT licence.");
             });
         });
         ui.add_space(12.0);
         if ui.link("github.com/Antoinenz/fidget").clicked() {
             crate::open_url("https://github.com/Antoinenz/fidget");
         }
-        ui.add_space(12.0);
-        let perm = match &self.permission {
-            None if self.running => "Fidget can move the pointer.".to_string(),
-            None => "Fidget isn't running.".to_string(),
-            Some(why) => why.clone(),
-        };
-        ui.label(RichText::new(perm).weak());
-        ui.label(
-            RichText::new(format!(
-                "Settings file: {}",
-                paths::settings_path().display()
-            ))
-            .weak(),
-        );
+        if ui.link("Open the settings folder").clicked() {
+            crate::open_url(&paths::config_dir().to_string_lossy());
+        }
     }
 }
 
@@ -694,18 +635,8 @@ fn page_frame(ui: &egui::Ui) -> egui::Frame {
     egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin::symmetric(20, 12))
 }
 
-fn lead(ui: &mut egui::Ui, text: &str) {
-    ui.label(RichText::new(text).weak());
-    ui.add_space(10.0);
-}
-
 fn heading(ui: &mut egui::Ui, text: &str) {
-    ui.label(
-        RichText::new(text.to_uppercase())
-            .size(11.0)
-            .strong()
-            .weak(),
-    );
+    ui.label(semibold(text).size(13.0));
 }
 
 fn group(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
@@ -895,9 +826,9 @@ fn dir_label(d: Direction) -> &'static str {
 
 fn lock_label(l: OnLock) -> &'static str {
     match l {
-        OnLock::Pause => "Pause until unlocked",
+        OnLock::Pause => "Pause",
         OnLock::TurnOff => "Turn off",
-        OnLock::KeepGoing => "Keep going (Virtual only)",
+        OnLock::KeepGoing => "Keep going",
     }
 }
 
