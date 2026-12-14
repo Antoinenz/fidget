@@ -389,16 +389,31 @@ impl SettingsApp {
 
     fn mode_cards(&mut self, ui: &mut egui::Ui) {
         let w = (ui.available_width() - 24.0 - 6.0) / 3.0;
+        let desc = |m: Mode| match m {
+            Mode::Classic => "Nudges the mouse back and forth.",
+            Mode::Personified => "Moves the mouse around like a person would.",
+            Mode::Virtual => "Keeps things awake without touching the mouse.",
+        };
+        // Give every card the height of the one with the longest text.
+        let text_h = Mode::ALL
+            .iter()
+            .map(|&m| {
+                ui.painter()
+                    .layout(
+                        desc(m).into(),
+                        egui::FontId::proportional(12.0),
+                        Color32::WHITE,
+                        w - 20.0,
+                    )
+                    .size()
+                    .y
+            })
+            .fold(0.0, f32::max);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 12.0;
             for m in Mode::ALL {
                 let selected = self.settings.mode == m;
-                let desc = match m {
-                    Mode::Classic => "Nudges the mouse back and forth.",
-                    Mode::Personified => "Moves the mouse around like a person would.",
-                    Mode::Virtual => "Keeps things awake without touching the mouse.",
-                };
-                if card(ui, w, m, selected, desc).clicked() {
+                if card(ui, w, text_h, m, selected, desc(m)).clicked() {
                     self.settings.mode = m;
                 }
             }
@@ -769,7 +784,14 @@ fn toggle(ui: &mut egui::Ui, on: &mut bool) -> egui::Response {
     r
 }
 
-fn card(ui: &mut egui::Ui, width: f32, mode: Mode, selected: bool, desc: &str) -> egui::Response {
+fn card(
+    ui: &mut egui::Ui,
+    width: f32,
+    text_h: f32,
+    mode: Mode,
+    selected: bool,
+    desc: &str,
+) -> egui::Response {
     let accent = accent(ui);
     let stroke = if selected {
         Stroke::new(2.0, accent)
@@ -779,11 +801,13 @@ fn card(ui: &mut egui::Ui, width: f32, mode: Mode, selected: bool, desc: &str) -
     let frame = egui::Frame::new()
         .stroke(stroke)
         .corner_radius(CornerRadius::same(10))
-        .inner_margin(egui::Margin::same(10));
+        // The thicker outline of the picked card eats into its margin, so
+        // all three stay the same size.
+        .inner_margin(egui::Margin::same(if selected { 9 } else { 10 }));
     let r = frame
         .show(ui, |ui| {
             ui.set_width(width - 20.0);
-            ui.vertical(|ui| card_body(ui, width, mode, selected, accent, desc));
+            ui.vertical(|ui| card_body(ui, width, text_h, mode, selected, accent, desc));
         })
         .response;
     let r = r.interact(Sense::click());
@@ -796,6 +820,7 @@ fn card(ui: &mut egui::Ui, width: f32, mode: Mode, selected: bool, desc: &str) -
 fn card_body(
     ui: &mut egui::Ui,
     width: f32,
+    text_h: f32,
     mode: Mode,
     selected: bool,
     accent: Color32,
@@ -821,7 +846,10 @@ fn card_body(
                 },
             );
             ui.label(semibold(mode.name()));
+            let top = ui.cursor().top();
             ui.label(RichText::new(desc).size(12.0).weak());
+            let used = ui.cursor().top() - top - ui.spacing().item_spacing.y;
+            ui.add_space((text_h - used).max(0.0));
         }
     }
 }
