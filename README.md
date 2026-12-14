@@ -6,26 +6,50 @@
 
 **Keeps your computer awake and your status active, from the menu bar. macOS, Windows and Linux.**
 
-Fidget is in the planning stage. Nothing is released yet. The images below are mockups.
+Fidget is new and has only been tested on a Mac so far. Windows and Linux builds pass CI but haven't been run on real machines yet.
 
 <br>
 
-<img src="docs/screenshots/menu-mockup.png" width="420" alt="Fidget menu on macOS (mockup)" /> &nbsp; <img src="docs/screenshots/settings-mockup.png" width="360" alt="Fidget settings window (mockup)" />
+<img src="docs/screenshots/settings-modes.png" width="440" alt="Fidget settings window, Modes page" /> &nbsp; <img src="docs/screenshots/settings-general.png" width="440" alt="Fidget settings window, General page" />
 
 </div>
 
-## What it will do
+## What it does
 
 - Three modes. Classic moves the pointer a few pixels and back. Personified moves it in curves and pauses, like a hand. Virtual doesn't touch the pointer and asks the system to stay awake.
 - Turns off when you put the computer to sleep yourself, with the menu, the power button or the lid, and doesn't wake it.
 - Stays on for 15 minutes to 8 hours, until a time, or until you turn it off.
 - Turns off below a battery level, pauses while the screen is locked, and can let the display sleep.
-- An optional dot next to the pointer shows that it's on.
-- Work hours and triggers: while an app is running, on mains power, on a Wi-Fi network.
 - A global shortcut and a command line (`fidget on --for 2h`).
-- One small native binary, with installers for each system and built-in updates.
+- One small binary, with installers for each system and built-in updates.
+
+Still to come: a dot next to the pointer that shows Fidget is on, work hours, and triggers (while an app is running, on mains power, on a Wi-Fi network).
+
+## Install
+
+Download the file for your system from [Releases](https://github.com/Antoinenz/fidget/releases):
+
+- macOS: `Fidget-macos-universal.dmg`. The app isn't signed by Apple yet, so the first time, right-click it and choose Open. Classic and Personified need Fidget turned on in System Settings > Privacy & Security > Accessibility.
+- Windows: `fidget-setup-windows-x86_64.exe`. It installs for your user only, with no administrator prompt.
+- Linux: the `.deb`, or the tarball for other distributions. The tray needs an AppIndicator extension on GNOME.
+
+Fidget checks for updates once a day and installs them from the menu. `fidget --update` does the same from a terminal.
+
+## Command line
+
+```
+fidget on --for 2h          turn on for two hours
+fidget on --until 17:30     turn on until half past five
+fidget on --mode virtual    turn on in Virtual mode
+fidget off
+fidget status --json
+```
+
+The menu bar app must be running. `fidget --help` lists everything.
 
 ## Plan
+
+- [Test sheet for real laptops](docs/development/sleep-tests.md)
 
 - [Spec](docs/plan/spec.md)
 - [UX and UI](docs/plan/ux.md)
