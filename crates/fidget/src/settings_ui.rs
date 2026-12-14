@@ -429,22 +429,23 @@ impl SettingsApp {
                         "How busy",
                         Some("About every 90 s, 40 s or 15 s."),
                         |ui| {
+                            // The row lays out right to left, so add the choices in reverse.
                             for (a, label) in [
-                                (Activity::Calm, "Calm"),
-                                (Activity::Medium, "Medium"),
                                 (Activity::Busy, "Busy"),
+                                (Activity::Medium, "Medium"),
+                                (Activity::Calm, "Calm"),
                             ] {
                                 ui.selectable_value(&mut s.personified.activity, a, label);
                             }
                         },
                     );
                     row(ui, "Area", None, |ui| {
+                        ui.selectable_value(&mut s.personified.area, Area::Screen, "Whole screen");
                         ui.selectable_value(
                             &mut s.personified.area,
                             Area::Near,
                             "Near the pointer",
                         );
-                        ui.selectable_value(&mut s.personified.area, Area::Screen, "Whole screen");
                     });
                     row(
                         ui,
