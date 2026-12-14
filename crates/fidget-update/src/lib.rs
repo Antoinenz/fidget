@@ -157,10 +157,9 @@ fn platform_method(exe: &Path) -> Method {
     if bundle.to_string_lossy().contains("/AppTranslocation/") {
         return Method::Manual("Move Fidget to Applications first, then update from there.".into());
     }
-    match bundle.parent() {
-        Some(parent) if writable(parent) => Method::MacBundle(bundle),
-        _ => Method::Manual("Fidget can't write to its own folder.".into()),
-    }
+    // A folder the user can't write to (Applications for a standard user)
+    // still works: the swap then asks for an administrator.
+    Method::MacBundle(bundle)
 }
 
 #[cfg(windows)]
@@ -389,6 +388,9 @@ fn apply_mac(bundle: &Path, zip: &Path, staging: &Path) -> Result<(), String> {
     }
     let parent = bundle.parent().ok_or("No folder above the app.")?;
     let old = parent.join(format!(".Fidget.app.old-{}", std::process::id()));
+    if !writable(parent) {
+        return swap_as_admin(bundle, &new_app, &old);
+    }
     fs::rename(bundle, &old).map_err(|e| format!("Could not move the old app aside: {e}"))?;
     if let Err(e) = fs::rename(&new_app, bundle) {
         let _ = fs::rename(&old, bundle); // put the old one back
@@ -396,6 +398,45 @@ fn apply_mac(bundle: &Path, zip: &Path, staging: &Path) -> Result<(), String> {
     }
     let _ = fs::remove_dir_all(&old);
     Ok(())
+}
+
+/// Swaps the app through macOS's administrator prompt, which takes Touch ID
+/// where the Mac allows it, or an admin's name and password.
+#[cfg(target_os = "macos")]
+fn swap_as_admin(bundle: &Path, new_app: &Path, old: &Path) -> Result<(), String> {
+    let (b, n, o) = (sh_quote(bundle), sh_quote(new_app), sh_quote(old));
+    let script =
+        format!("mv {b} {o} && {{ mv {n} {b} || {{ mv {o} {b}; exit 1; }}; }} && rm -rf {o}");
+    let apple = format!(
+        "do shell script \"{}\" with prompt \"Fidget wants to install an update.\" with administrator privileges",
+        script.replace('\\', "\\\\").replace('"', "\\\"")
+    );
+    let out = Command::new("osascript")
+        .arg("-e")
+        .arg(apple)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let err = String::from_utf8_lossy(&out.stderr);
+    if err.contains("-128") {
+        Err("Update cancelled.".into())
+    } else {
+        Err(format!("Couldn't put the new app in place: {}", err.trim()))
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+#[allow(dead_code)]
+fn swap_as_admin(_bundle: &Path, _new_app: &Path, _old: &Path) -> Result<(), String> {
+    Err("Fidget can't write to its own folder.".into())
+}
+
+/// Single-quotes a path for sh.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn sh_quote(p: &Path) -> String {
+    format!("'{}'", p.to_string_lossy().replace('\'', "'\\''"))
 }
 
 fn extract_exe(archive: &Path, dest: &Path) -> Result<(), String> {
