@@ -175,6 +175,7 @@ impl App {
                 let _ = self.rt.send(Msg::Command(c));
             }
             "settings" => self.open_settings(false),
+            "help" => crate::help::open(crate::help::HelpLink::Guide),
             "permission" => {
                 let _ = self.rt.send(Msg::AskPermission);
             }
@@ -416,6 +417,7 @@ fn build_menu(
         None
     };
     let _ = menu.append(&MenuItem::with_id("settings", settings_label, true, accel));
+    let _ = menu.append(&MenuItem::with_id("help", "Help", true, None));
     let quit_accel = if cfg!(target_os = "macos") {
         shortcut_label("Super+KeyQ")
     } else {
