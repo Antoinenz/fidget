@@ -9,9 +9,13 @@ pub use fidget_core::{Point, Rect, SystemEvent};
 
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(windows)]
+mod win;
 
 #[cfg(target_os = "macos")]
 pub use macos::*;
+#[cfg(windows)]
+pub use win::*;
 
 /// Whether Fidget may move the pointer.
 #[derive(Clone, Debug, PartialEq, Eq)]
