@@ -349,10 +349,7 @@ impl Platform for MacPlatform {
         if unsafe { AXIsProcessTrusted() } != 0 {
             Permission::Granted
         } else {
-            Permission::Needed(
-                "To move the pointer, macOS needs you to allow Fidget in Privacy & Security > Accessibility."
-                    .into(),
-            )
+            Permission::Needed("Fidget needs Accessibility access to move the mouse.".into())
         }
     }
 

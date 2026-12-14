@@ -142,7 +142,7 @@ pub fn method() -> Method {
         return Method::Manual("This is a development build.".into());
     }
     let Ok(exe) = std::env::current_exe() else {
-        return Method::Manual("Cannot find where Fidget is installed.".into());
+        return Method::Manual("Can't tell where Fidget is installed.".into());
     };
     let exe = exe.canonicalize().unwrap_or(exe);
     platform_method(&exe)
@@ -152,16 +152,14 @@ pub fn method() -> Method {
 fn platform_method(exe: &Path) -> Method {
     let bundle = exe.ancestors().nth(3).map(Path::to_path_buf);
     let Some(bundle) = bundle.filter(|b| b.extension().is_some_and(|e| e == "app")) else {
-        return Method::Manual("Fidget is not running from an app bundle.".into());
+        return Method::Manual("Updates only work from the installed app.".into());
     };
     if bundle.to_string_lossy().contains("/AppTranslocation/") {
-        return Method::Manual(
-            "Move Fidget to your Applications folder first, then update from there.".into(),
-        );
+        return Method::Manual("Move Fidget to Applications first, then update from there.".into());
     }
     match bundle.parent() {
         Some(parent) if writable(parent) => Method::MacBundle(bundle),
-        _ => Method::Manual("Fidget's folder cannot be written to.".into()),
+        _ => Method::Manual("Fidget can't write to its own folder.".into()),
     }
 }
 
@@ -173,20 +171,18 @@ fn platform_method(exe: &Path) -> Method {
     } else if writable(dir) {
         Method::ReplaceExe
     } else {
-        Method::Manual("Fidget's folder cannot be written to.".into())
+        Method::Manual("Fidget can't write to its own folder.".into())
     }
 }
 
 #[cfg(not(any(target_os = "macos", windows)))]
 fn platform_method(exe: &Path) -> Method {
     if exe.starts_with("/usr") {
-        return Method::Manual(
-            "Fidget was installed as a package: your package manager updates it.".into(),
-        );
+        return Method::Manual("Your package manager handles updates for this copy.".into());
     }
     match exe.parent() {
         Some(dir) if writable(dir) => Method::ReplaceExe,
-        _ => Method::Manual("Fidget's folder cannot be written to.".into()),
+        _ => Method::Manual("Fidget can't write to its own folder.".into()),
     }
 }
 
@@ -217,9 +213,9 @@ fn verified_sum(sums: &[u8], sig: &[u8], name: &str) -> Result<String, String> {
     let key = VerifyingKey::from_bytes(&PUBLIC_KEY).map_err(|e| e.to_string())?;
     let sig: [u8; 64] = sig
         .try_into()
-        .map_err(|_| "The release signature is malformed.".to_string())?;
+        .map_err(|_| "The update's signature is broken, so it wasn't installed.".to_string())?;
     key.verify(sums, &Signature::from_bytes(&sig))
-        .map_err(|_| "The release signature does not match: update refused.".to_string())?;
+        .map_err(|_| "The update's signature doesn't match, so it wasn't installed.".to_string())?;
     String::from_utf8_lossy(sums)
         .lines()
         .find_map(|l| {
@@ -320,7 +316,7 @@ pub fn install(
     let result = (|| {
         let got = download(url, &file, progress)?;
         if got != expected {
-            return Err("The download is damaged (checksum mismatch): update refused.".into());
+            return Err("The download came through damaged, so it wasn't installed.".into());
         }
         apply(method, &file, &staging, relaunch)
     })();

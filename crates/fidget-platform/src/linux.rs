@@ -262,12 +262,12 @@ impl Platform for LinuxPlatform {
             Permission::Granted
         } else if self.wayland {
             Permission::Needed(
-                "On Wayland, Fidget moves the pointer through /dev/uinput. Add yourself to the input group \
-                 (sudo usermod -aG input $USER), then log out and back in."
+                "To move the mouse on Wayland, add yourself to the input group \
+                 (sudo usermod -aG input $USER) and log back in."
                     .into(),
             )
         } else {
-            Permission::Unavailable("No X11 display to send pointer moves to.".into())
+            Permission::Unavailable("Can't find a display to move the mouse on.".into())
         }
     }
 
