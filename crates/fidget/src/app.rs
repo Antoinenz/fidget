@@ -28,6 +28,8 @@ pub enum UserEvent {
     OpenSettings,
     Reload,
     Update(fidget_update::Release),
+    /// The next frame of the tray icon's move between off and on.
+    IconFrame(u64, &'static str),
     Quit,
 }
 
@@ -42,6 +44,10 @@ struct App {
     hotkey: Option<HotKey>,
     settings_window: Option<Child>,
     proxy: tao::event_loop::EventLoopProxy<UserEvent>,
+    /// The state the tray icon shows, or is moving to.
+    icon_state: &'static str,
+    /// Bumped for each icon change, so a stale animation stops.
+    icon_gen: u64,
 }
 
 pub fn run(settings: Settings) -> ! {
@@ -100,6 +106,8 @@ pub fn run(settings: Settings) -> ! {
         hotkey: None,
         settings_window: None,
         proxy: proxy.clone(),
+        icon_state: "off",
+        icon_gen: 0,
     };
 
     event_loop.run(move |event, _target, control_flow| {
@@ -158,6 +166,11 @@ impl App {
             UserEvent::Update(rel) => {
                 self.update = Some(rel);
                 self.refresh();
+            }
+            UserEvent::IconFrame(generation, frame) => {
+                if generation == self.icon_gen {
+                    self.show_icon(frame);
+                }
             }
             UserEvent::Quit => *control_flow = ControlFlow::Exit,
         }
@@ -276,15 +289,55 @@ impl App {
         });
     }
 
+    /// Changes the tray icon, moving through the in-between frames when it
+    /// goes from off to on or back.
+    fn set_icon_state(&mut self, state: &'static str) {
+        if state == self.icon_state {
+            return;
+        }
+        let from = std::mem::replace(&mut self.icon_state, state);
+        self.icon_gen += 1;
+        let frames: Vec<&'static str> = match (from, state) {
+            ("off", "on") => ICON_STEPS.iter().copied().chain(["on"]).collect(),
+            ("on", "off") => ICON_STEPS.iter().rev().copied().chain(["off"]).collect(),
+            _ => {
+                self.show_icon(state);
+                return;
+            }
+        };
+        let generation = self.icon_gen;
+        let proxy = self.proxy.clone();
+        std::thread::spawn(move || {
+            for f in frames {
+                if proxy.send_event(UserEvent::IconFrame(generation, f)).is_err() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(35));
+            }
+        });
+    }
+
+    fn show_icon(&self, frame: &str) {
+        let Some(tray) = &self.tray else { return };
+        #[cfg(target_os = "macos")]
+        tray.set_icon_templated(Some(icon(frame))).ok();
+        #[cfg(not(target_os = "macos"))]
+        tray.set_icon(Some(icon(frame))).ok();
+    }
+
     fn refresh(&mut self) {
+        if self.tray.is_none() {
+            return;
+        }
+        let state = match self.status.as_ref().map(|s| s.state.as_str()) {
+            Some("on") => "on",
+            Some("paused") => "paused",
+            _ => "off",
+        };
+        self.set_icon_state(state);
         let Some(tray) = &self.tray else { return };
         let s = self.settings.lock().unwrap().clone();
         let status = self.status.clone();
-        let state = status.as_ref().map(|s| s.state.as_str()).unwrap_or("off");
-        #[cfg(target_os = "macos")]
-        tray.set_icon_templated(Some(icon(state))).ok();
-        #[cfg(not(target_os = "macos"))]
-        tray.set_icon(Some(icon(state))).ok();
         let tip = status
             .as_ref()
             .map(|st| {
@@ -466,10 +519,23 @@ fn decode(png_bytes: &[u8]) -> Icon {
     Icon::from_rgba(buf, info.width, info.height).expect("tray icon rgba")
 }
 
-/// The tray icon for a state, in the colour the taskbar needs.
+/// The frames between off and on, in order.
+const ICON_STEPS: [&str; 5] = ["step-1", "step-2", "step-3", "step-4", "step-5"];
+
+/// The tray icon for a state or frame, in the colour the taskbar needs.
 fn icon(state: &str) -> Icon {
     let dark_bar = !crate::theme::light_taskbar();
     let bytes: &[u8] = match (state, dark_bar) {
+        ("step-1", false) => include_bytes!("../../../assets/tray/step-1-black.png"),
+        ("step-1", true) => include_bytes!("../../../assets/tray/step-1-white.png"),
+        ("step-2", false) => include_bytes!("../../../assets/tray/step-2-black.png"),
+        ("step-2", true) => include_bytes!("../../../assets/tray/step-2-white.png"),
+        ("step-3", false) => include_bytes!("../../../assets/tray/step-3-black.png"),
+        ("step-3", true) => include_bytes!("../../../assets/tray/step-3-white.png"),
+        ("step-4", false) => include_bytes!("../../../assets/tray/step-4-black.png"),
+        ("step-4", true) => include_bytes!("../../../assets/tray/step-4-white.png"),
+        ("step-5", false) => include_bytes!("../../../assets/tray/step-5-black.png"),
+        ("step-5", true) => include_bytes!("../../../assets/tray/step-5-white.png"),
         ("on", false) => include_bytes!("../../../assets/tray/on-black.png"),
         ("on", true) => include_bytes!("../../../assets/tray/on-white.png"),
         ("paused", false) => include_bytes!("../../../assets/tray/paused-black.png"),
