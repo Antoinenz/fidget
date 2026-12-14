@@ -49,6 +49,7 @@ The menu bar app must be running. `fidget --help` lists everything.
 
 ## Plan
 
+- [Help](docs/help.md)
 - [Test sheet for real laptops](docs/development/sleep-tests.md)
 
 - [Spec](docs/plan/spec.md)
