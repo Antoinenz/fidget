@@ -10,10 +10,10 @@ crates/
   fidget-platform/        one trait, three implementations (macos/, windows/, linux/):
                           keep-awake requests, pointer moves, idle time, power and lock
                           events, battery, start at login.
-  fidget-ui/              tray and menus, the settings window, the pointer dot window.
   fidget-update/          release check, download, signature check, install.
                           Copied from Tagsort first, shared later.
-  fidget/                 the binary: wires the rest together, command line, single instance.
+  fidget/                 the binary: tray and menus, the settings window, the command
+                          line, single instance, start at login.
 assets/                   icon (Icon Composer source + compiled outputs), tray icons
 packaging/                Info.plist, Inno Setup script, .desktop file, deb/rpm metadata
 scripts/                  icon build, mockup render, writing check, release helpers
@@ -22,11 +22,13 @@ scripts/                  icon build, mockup render, writing check, release help
 ## Threads and events
 
 ```
-main thread (winit event loop, required on macOS for tray and windows)
-  ├─ tray icon + menu events        ┐
-  ├─ settings window (when open)    │  UiEvent ──▶ engine
-  ├─ pointer dot window             ┘
-  └─ receives EngineState updates and redraws the menu/tray/dot
+main thread (tao event loop, required on macOS for tray and windows)
+  ├─ tray icon, menu and shortcut events ──▶ engine
+  ├─ pointer dot window (later)
+  └─ receives Status updates and rebuilds the menu and tray icon
+
+settings window: a separate process (`fidget settings-window`) that edits
+settings.toml and tells the app to reload it over the local socket
 
 engine thread
   ├─ owns the Session state machine (fidget-core)
@@ -66,7 +68,8 @@ A `FakePlatform` implements the same trait for tests: it records calls and lets 
 ## UI stack
 
 - Tray and menus: `tray-icon` + `muda`, native on every platform.
-- Settings window: `egui` with `egui-winit` and `egui_glow`, on the same winit event loop as the tray. The window is created when opened and dropped when closed, with its GL context, so the 40-50 MB it takes is given back. eframe isn't used because it wants to own the event loop and doesn't allow making a window again after closing it. The glow renderer is used because the wgpu one drew a blank window on macOS 27 in Tagsort.
+- Settings window: `eframe` with the glow renderer, in its own process started by the app. When the window closes the process exits, so the memory its GL context takes is given back in full, and the menu bar app stays at a few megabytes. eframe wants to own the event loop and can't make a window again after closing one, which a separate process sidesteps. The glow renderer is used because the wgpu one drew a blank window on macOS 27 in Tagsort.
+- Start at login: the `auto-launch` crate (a LaunchAgent on macOS, the Run key on Windows, an XDG autostart file on Linux), started with `--login` so a second copy doesn't open the settings window.
 - The settings window gets its own theme: system font where egui can load it, the system accent colour, light and dark from the OS, 8 px spacing grid, the layout in the mockups. It doesn't try to imitate native controls pixel for pixel.
 - Pointer dot: native per platform (see [platforms.md](platforms.md)), drawn with Core Animation, a layered window bitmap, or XRender. No GPU context.
 
