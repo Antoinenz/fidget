@@ -65,11 +65,19 @@ enum UpdateState {
     Failed(String),
 }
 
-pub fn run(welcome: bool) -> eframe::Result {
+pub fn run(welcome: bool, page: Option<&str>) -> eframe::Result {
+    let start = match page {
+        _ if welcome => Page::Welcome,
+        Some("modes") => Page::Modes,
+        Some("sleep") => Page::Sleep,
+        Some("updates") => Page::Updates,
+        Some("about") => Page::About,
+        _ => Page::General,
+    };
     fidget_update::init_tls();
     #[allow(unused_mut)]
     let mut viewport = egui::ViewportBuilder::default()
-        .with_inner_size([700.0, 480.0])
+        .with_inner_size([720.0, 520.0])
         .with_resizable(false)
         .with_maximize_button(false)
         .with_title("Fidget Settings");
@@ -91,12 +99,12 @@ pub fn run(welcome: bool) -> eframe::Result {
     eframe::run_native(
         "Fidget Settings",
         options,
-        Box::new(move |cc| Ok(Box::new(SettingsApp::new(cc, welcome)))),
+        Box::new(move |cc| Ok(Box::new(SettingsApp::new(cc, start)))),
     )
 }
 
 impl SettingsApp {
-    fn new(cc: &eframe::CreationContext<'_>, welcome: bool) -> Self {
+    fn new(cc: &eframe::CreationContext<'_>, page: Page) -> Self {
         #[cfg(target_os = "macos")]
         crate::mac::show_in_dock();
         style(&cc.egui_ctx);
@@ -106,11 +114,7 @@ impl SettingsApp {
             shortcut_text: settings.shortcut.clone(),
             saved: settings.clone(),
             settings,
-            page: if welcome {
-                Page::Welcome
-            } else {
-                Page::General
-            },
+            page,
             error,
             permission: None,
             running: false,
@@ -162,31 +166,35 @@ impl eframe::App for SettingsApp {
         self.poll();
         self.poll_update();
         if self.page == Page::Welcome {
-            egui::CentralPanel::default().show(ui, |ui| self.welcome(ui));
+            egui::CentralPanel::default()
+                .frame(page_frame(ui))
+                .show(ui, |ui| self.welcome(ui));
         } else {
             egui::Panel::left("nav")
                 .resizable(false)
                 .exact_size(180.0)
                 .show(ui, |ui| self.nav(ui));
-            egui::CentralPanel::default().show(ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.add_space(14.0);
-                    ui.label(RichText::new(self.page.title()).size(20.0).strong());
-                    ui.add_space(4.0);
-                    match self.page {
-                        Page::General => self.general(ui),
-                        Page::Modes => self.modes(ui),
-                        Page::Sleep => self.sleep(ui),
-                        Page::Updates => self.updates(ui),
-                        Page::About => self.about(ui),
-                        Page::Welcome => {}
-                    }
-                    if let Some(e) = &self.error {
-                        ui.add_space(10.0);
-                        ui.colored_label(Color32::from_rgb(0xD0, 0x45, 0x30), e);
-                    }
+            egui::CentralPanel::default()
+                .frame(page_frame(ui))
+                .show(ui, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        ui.add_space(14.0);
+                        ui.label(RichText::new(self.page.title()).size(20.0).strong());
+                        ui.add_space(4.0);
+                        match self.page {
+                            Page::General => self.general(ui),
+                            Page::Modes => self.modes(ui),
+                            Page::Sleep => self.sleep(ui),
+                            Page::Updates => self.updates(ui),
+                            Page::About => self.about(ui),
+                            Page::Welcome => {}
+                        }
+                        if let Some(e) = &self.error {
+                            ui.add_space(10.0);
+                            ui.colored_label(Color32::from_rgb(0xD0, 0x45, 0x30), e);
+                        }
+                    });
                 });
-            });
         }
         // Save when the user lets go of a slider, and right away for everything else.
         if !ctx.input(|i| i.pointer.any_down()) {
@@ -207,15 +215,30 @@ impl SettingsApp {
         ui.add_space(14.0);
         for p in Page::NAV {
             let selected = self.page == p;
-            let text = RichText::new(p.title()).size(14.0);
-            let text = if selected {
-                text.strong().color(accent(ui))
+            let (rect, r) =
+                ui.allocate_exact_size(Vec2::new(ui.available_width(), 30.0), Sense::click());
+            let accent = accent(ui);
+            if selected {
+                ui.painter()
+                    .rect_filled(rect, CornerRadius::same(6), accent.gamma_multiply(0.18));
+            } else if r.hovered() {
+                ui.painter().rect_filled(
+                    rect,
+                    CornerRadius::same(6),
+                    ui.visuals().widgets.hovered.weak_bg_fill,
+                );
+            }
+            let color = if selected {
+                accent
             } else {
-                text
+                ui.visuals().text_color()
             };
-            let r = ui.add_sized(
-                [ui.available_width(), 28.0],
-                egui::Button::selectable(selected, text).corner_radius(CornerRadius::same(6)),
+            ui.painter().text(
+                rect.left_center() + Vec2::new(10.0, 0.0),
+                egui::Align2::LEFT_CENTER,
+                p.title(),
+                egui::FontId::proportional(14.0),
+                color,
             );
             if r.clicked() {
                 self.page = p;
@@ -326,7 +349,7 @@ impl SettingsApp {
     }
 
     fn mode_cards(&mut self, ui: &mut egui::Ui) {
-        let w = (ui.available_width() - 24.0) / 3.0;
+        let w = (ui.available_width() - 24.0 - 6.0) / 3.0;
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 12.0;
             for m in Mode::ALL {
@@ -645,6 +668,12 @@ fn style(ctx: &egui::Context) {
         s.visuals.selection.bg_fill = accent;
         s.visuals.selection.stroke = Stroke::new(1.0, Color32::WHITE);
         s.visuals.hyperlink_color = accent;
+        let text = if s.visuals.dark_mode {
+            Color32::from_gray(225)
+        } else {
+            Color32::from_gray(30)
+        };
+        s.visuals.widgets.noninteractive.fg_stroke.color = text;
         s.visuals.widgets.inactive.corner_radius = CornerRadius::same(6);
         s.visuals.widgets.hovered.corner_radius = CornerRadius::same(6);
         s.visuals.widgets.active.corner_radius = CornerRadius::same(6);
@@ -653,6 +682,10 @@ fn style(ctx: &egui::Context) {
         s.text_styles
             .insert(egui::TextStyle::Button, egui::FontId::proportional(14.0));
     });
+}
+
+fn page_frame(ui: &egui::Ui) -> egui::Frame {
+    egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin::symmetric(20, 12))
 }
 
 fn lead(ui: &mut egui::Ui, text: &str) {
@@ -670,24 +703,26 @@ fn heading(ui: &mut egui::Ui, text: &str) {
 }
 
 fn group(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    let inner = ui.available_width();
     egui::Frame::new()
         .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
         .corner_radius(CornerRadius::same(10))
         .inner_margin(egui::Margin::symmetric(14, 8))
         .show(ui, |ui| {
-            ui.set_width(ui.available_width());
+            ui.set_width(inner - 30.0);
             add(ui);
         });
 }
 
 fn note(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    let inner = ui.available_width();
     let fill = accent(ui).gamma_multiply(0.12);
     egui::Frame::new()
         .fill(fill)
         .corner_radius(CornerRadius::same(10))
         .inner_margin(egui::Margin::same(12))
         .show(ui, |ui| {
-            ui.set_width(ui.available_width());
+            ui.set_width(inner - 24.0);
             add(ui);
         });
 }
@@ -699,17 +734,22 @@ fn row<R>(
     hint: Option<&str>,
     control: impl FnOnce(&mut egui::Ui) -> R,
 ) {
-    ui.horizontal(|ui| {
-        ui.set_min_height(34.0);
-        ui.vertical(|ui| {
-            ui.set_max_width(ui.available_width() * 0.55);
-            ui.label(label);
-            if let Some(h) = hint {
-                ui.label(RichText::new(h).size(12.0).weak());
+    egui::Sides::new().height(36.0).shrink_left().show(
+        ui,
+        |ui| match hint {
+            None => {
+                ui.label(label);
             }
-        });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), control);
-    });
+            Some(h) => {
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.label(label);
+                    ui.label(RichText::new(h).size(12.0).weak());
+                });
+            }
+        },
+        control,
+    );
 }
 
 /// An on/off switch.
@@ -755,6 +795,26 @@ fn card(ui: &mut egui::Ui, width: f32, mode: Mode, selected: bool, desc: &str) -
     let r = frame
         .show(ui, |ui| {
             ui.set_width(width - 20.0);
+            ui.vertical(|ui| card_body(ui, width, mode, selected, accent, desc));
+        })
+        .response;
+    let r = r.interact(Sense::click());
+    if r.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    r
+}
+
+fn card_body(
+    ui: &mut egui::Ui,
+    width: f32,
+    mode: Mode,
+    selected: bool,
+    accent: Color32,
+    desc: &str,
+) {
+    {
+        {
             let (rect, _) = ui.allocate_exact_size(Vec2::new(width - 20.0, 56.0), Sense::hover());
             let bg = if selected {
                 accent.gamma_multiply(0.12)
@@ -774,13 +834,8 @@ fn card(ui: &mut egui::Ui, width: f32, mode: Mode, selected: bool, desc: &str) -
             );
             ui.label(RichText::new(mode.name()).strong());
             ui.label(RichText::new(desc).size(12.0).weak());
-        })
-        .response;
-    let r = r.interact(Sense::click());
-    if r.hovered() {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
     }
-    r
 }
 
 fn draw_mode(p: &egui::Painter, rect: egui::Rect, mode: Mode, color: Color32) {
