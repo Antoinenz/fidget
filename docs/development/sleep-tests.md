@@ -12,7 +12,7 @@ Set Fidget to Virtual, then:
 |---|---|---|
 | 1 | Turn on, leave the laptop alone past its idle sleep time | It stays awake. The display stays on. |
 | 2 | Same, with "Let the display sleep" on | The display turns off, the computer stays awake (music keeps playing). |
-| 3 | Turn on, then sleep from the system menu | It sleeps within a few seconds. On wake, Fidget is off ("Turned off when the computer went to sleep"). |
+| 3 | Turn on, then sleep from the system menu | It sleeps within a few seconds. On wake, Fidget is off ("Turned off when the computer slept"). |
 | 4 | Turn on, then press the power button | Same as 3. |
 | 5 | Turn on, then close the lid (no external display) | Same as 3, with the lid reason. |
 | 6 | Turn on, lock the screen | Menu shows "Paused". Unlock: it's on again. |
@@ -32,7 +32,7 @@ Then set Classic and Personified in turn and repeat 1, 3 and 5, plus:
 
 ## macOS
 
-- A new copy asks for Accessibility the first time a moving mode is turned on. Until it's allowed, the menu shows "Allow pointer moves…" and Virtual mode still works.
+- A new copy asks for Accessibility the first time a moving mode is turned on. Until it's allowed, the menu shows "Allow mouse movement…" and Virtual mode still works.
 - Check 3 with each way to sleep: Apple menu, power button, lid, Ctrl-Shift-Eject (display only: Fidget should turn off only if it isn't letting the display sleep), and `pmset sleepnow` in Terminal.
 - `pmset -g assertions` lists Fidget's assertions while on, and none after it turns off.
 
