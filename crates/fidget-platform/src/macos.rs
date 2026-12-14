@@ -12,7 +12,9 @@ use core_foundation::base::{CFType, CFTypeRef, TCFType};
 use core_foundation::boolean::CFBoolean;
 use core_foundation::dictionary::{CFDictionary, CFDictionaryRef};
 use core_foundation::number::CFNumber;
-use core_foundation::runloop::{CFRunLoop, CFRunLoopSource, CFRunLoopSourceRef, kCFRunLoopDefaultMode};
+use core_foundation::runloop::{
+    CFRunLoop, CFRunLoopSource, CFRunLoopSourceRef, kCFRunLoopDefaultMode,
+};
 use core_foundation::string::{CFString, CFStringRef};
 
 use crate::{Battery, Event, Permission, Platform, Point, Rect, SystemEvent, send_and_wait};
@@ -46,8 +48,12 @@ type IOPMAssertionID = u32;
 type IOReturn = i32;
 type IoObject = u32;
 type IONotificationPortRef = *mut c_void;
-type IOServiceInterestCallback =
-    extern "C" fn(refcon: *mut c_void, service: IoObject, message_type: u32, message_argument: *mut c_void);
+type IOServiceInterestCallback = extern "C" fn(
+    refcon: *mut c_void,
+    service: IoObject,
+    message_type: u32,
+    message_argument: *mut c_void,
+);
 
 const K_CG_EVENT_SOURCE_STATE_HID_SYSTEM: i32 = 1;
 const K_CG_ANY_INPUT_EVENT_TYPE: u32 = !0;
@@ -227,7 +233,12 @@ fn desktop_bounds() -> Option<Rect> {
 impl MacPlatform {
     fn post_move(&mut self, to: CGPoint, dx: i32, dy: i32) -> Result<(), String> {
         unsafe {
-            let ev = CGEventCreateMouseEvent(self.source as CGEventSourceRef, K_CG_EVENT_MOUSE_MOVED, to, 0);
+            let ev = CGEventCreateMouseEvent(
+                self.source as CGEventSourceRef,
+                K_CG_EVENT_MOUSE_MOVED,
+                to,
+                0,
+            );
             if ev.is_null() {
                 return Err("CGEventCreateMouseEvent failed".into());
             }
@@ -243,11 +254,15 @@ impl MacPlatform {
 impl Platform for MacPlatform {
     fn hold_awake(&mut self, display: bool) -> Result<(), String> {
         self.release_awake();
-        self.assertions
-            .push(assert("PreventUserIdleSystemSleep", "Fidget is keeping the computer awake")?);
+        self.assertions.push(assert(
+            "PreventUserIdleSystemSleep",
+            "Fidget is keeping the computer awake",
+        )?);
         if display {
-            self.assertions
-                .push(assert("PreventUserIdleDisplaySleep", "Fidget is keeping the display on")?);
+            self.assertions.push(assert(
+                "PreventUserIdleDisplaySleep",
+                "Fidget is keeping the display on",
+            )?);
         }
         Ok(())
     }
@@ -262,7 +277,11 @@ impl Platform for MacPlatform {
         let name = CFString::new("Fidget");
         let mut id = self.activity;
         let r = unsafe {
-            IOPMAssertionDeclareUserActivity(name.as_concrete_TypeRef(), K_IOPM_USER_ACTIVE_LOCAL, &mut id)
+            IOPMAssertionDeclareUserActivity(
+                name.as_concrete_TypeRef(),
+                K_IOPM_USER_ACTIVE_LOCAL,
+                &mut id,
+            )
         };
         if r == 0 {
             self.activity = id;
@@ -306,14 +325,22 @@ impl Platform for MacPlatform {
         let p = p.or_else(|| self.pointer())?;
         let mut id = 0u32;
         let mut n = 0u32;
-        let ok = unsafe { CGGetDisplaysWithPoint(CGPoint { x: p.x, y: p.y }, 1, &mut id, &mut n) } == 0;
-        let id = if ok && n > 0 { id } else { unsafe { CGMainDisplayID() } };
+        let ok =
+            unsafe { CGGetDisplaysWithPoint(CGPoint { x: p.x, y: p.y }, 1, &mut id, &mut n) } == 0;
+        let id = if ok && n > 0 {
+            id
+        } else {
+            unsafe { CGMainDisplayID() }
+        };
         Some(to_rect(unsafe { CGDisplayBounds(id) }))
     }
 
     fn idle_time(&self) -> Option<Duration> {
         let s = unsafe {
-            CGEventSourceSecondsSinceLastEventType(K_CG_EVENT_SOURCE_STATE_HID_SYSTEM, K_CG_ANY_INPUT_EVENT_TYPE)
+            CGEventSourceSecondsSinceLastEventType(
+                K_CG_EVENT_SOURCE_STATE_HID_SYSTEM,
+                K_CG_ANY_INPUT_EVENT_TYPE,
+            )
         };
         (s.is_finite() && s >= 0.0).then(|| Duration::from_secs_f64(s))
     }
@@ -332,7 +359,10 @@ impl Platform for MacPlatform {
     fn request_move_permission(&mut self) {
         unsafe {
             let key = CFString::wrap_under_get_rule(kAXTrustedCheckOptionPrompt);
-            let opts = CFDictionary::from_CFType_pairs(&[(key.as_CFType(), CFBoolean::true_value().as_CFType())]);
+            let opts = CFDictionary::from_CFType_pairs(&[(
+                key.as_CFType(),
+                CFBoolean::true_value().as_CFType(),
+            )]);
             AXIsProcessTrustedWithOptions(opts.as_concrete_TypeRef());
         }
         open_permission_settings();
@@ -386,11 +416,17 @@ fn battery() -> Option<Battery> {
                 continue;
             }
             let desc: CFDictionary<CFType, CFType> = CFDictionary::wrap_under_get_rule(desc);
-            let kind = dict_get(&desc, "Type").and_then(|v| v.downcast::<CFString>()).map(|s| s.to_string());
+            let kind = dict_get(&desc, "Type")
+                .and_then(|v| v.downcast::<CFString>())
+                .map(|s| s.to_string());
             if kind.as_deref() != Some("InternalBattery") {
                 continue;
             }
-            let num = |k: &str| dict_get(&desc, k).and_then(|v| v.downcast::<CFNumber>()).and_then(|n| n.to_i64());
+            let num = |k: &str| {
+                dict_get(&desc, k)
+                    .and_then(|v| v.downcast::<CFNumber>())
+                    .and_then(|n| n.to_i64())
+            };
             let state = dict_get(&desc, "Power Source State")
                 .and_then(|v| v.downcast::<CFString>())
                 .map(|s| s.to_string());
@@ -416,7 +452,12 @@ struct Watch {
 
 static WATCH: OnceLock<Mutex<Watch>> = OnceLock::new();
 
-extern "C" fn power_callback(_refcon: *mut c_void, _service: IoObject, message: u32, arg: *mut c_void) {
+extern "C" fn power_callback(
+    _refcon: *mut c_void,
+    _service: IoObject,
+    message: u32,
+    arg: *mut c_void,
+) {
     let Some(w) = WATCH.get() else { return };
     let (tx, port) = {
         let w = w.lock().unwrap();
@@ -441,7 +482,12 @@ extern "C" fn power_callback(_refcon: *mut c_void, _service: IoObject, message: 
     }
 }
 
-extern "C" fn root_domain_callback(_refcon: *mut c_void, _service: IoObject, message: u32, arg: *mut c_void) {
+extern "C" fn root_domain_callback(
+    _refcon: *mut c_void,
+    _service: IoObject,
+    message: u32,
+    arg: *mut c_void,
+) {
     if message != K_IOPM_MESSAGE_CLAMSHELL_STATE_CHANGE {
         return;
     }
@@ -449,7 +495,11 @@ extern "C" fn root_domain_callback(_refcon: *mut c_void, _service: IoObject, mes
     let tx = w.lock().unwrap().tx.clone();
     let closed = (arg as usize) & 1 != 0;
     log::info!("lid {}", if closed { "closed" } else { "opened" });
-    let e = if closed { SystemEvent::LidClosed } else { SystemEvent::LidOpened };
+    let e = if closed {
+        SystemEvent::LidClosed
+    } else {
+        SystemEvent::LidOpened
+    };
     if closed {
         send_and_wait(&tx, e, Duration::from_secs(1));
     } else {
@@ -482,19 +532,22 @@ pub fn watch(tx: Sender<Event>) -> Result<(), String> {
         .spawn(move || unsafe {
             let mut port: IONotificationPortRef = ptr::null_mut();
             let mut notifier: IoObject = 0;
-            let root_port = IORegisterForSystemPower(ptr::null_mut(), &mut port, power_callback, &mut notifier);
+            let root_port =
+                IORegisterForSystemPower(ptr::null_mut(), &mut port, power_callback, &mut notifier);
             if root_port == 0 {
                 let _ = ready_tx.send(Err("IORegisterForSystemPower failed".to_string()));
                 return;
             }
             let _ = WATCH.set(Mutex::new(Watch { tx, root_port }));
             let rl = CFRunLoop::get_current();
-            let src = CFRunLoopSource::wrap_under_get_rule(IONotificationPortGetRunLoopSource(port));
+            let src =
+                CFRunLoopSource::wrap_under_get_rule(IONotificationPortGetRunLoopSource(port));
             rl.add_source(&src, kCFRunLoopDefaultMode);
 
             // Lid changes come from the root power domain.
             let lid_port = IONotificationPortCreate(0);
-            let root = IOServiceGetMatchingService(0, IOServiceMatching(c"IOPMrootDomain".as_ptr()));
+            let root =
+                IOServiceGetMatchingService(0, IOServiceMatching(c"IOPMrootDomain".as_ptr()));
             if root != 0 && !lid_port.is_null() {
                 let mut n: IoObject = 0;
                 IOServiceAddInterestNotification(
@@ -505,7 +558,9 @@ pub fn watch(tx: Sender<Event>) -> Result<(), String> {
                     ptr::null_mut(),
                     &mut n,
                 );
-                let src = CFRunLoopSource::wrap_under_get_rule(IONotificationPortGetRunLoopSource(lid_port));
+                let src = CFRunLoopSource::wrap_under_get_rule(IONotificationPortGetRunLoopSource(
+                    lid_port,
+                ));
                 rl.add_source(&src, kCFRunLoopDefaultMode);
             }
             let _ = ready_tx.send(Ok(()));
@@ -531,11 +586,19 @@ pub fn watch_main_thread(tx: Sender<Event>) {
             log::info!("{e:?}");
             let _ = tx.send(Event::new(e));
         });
-        let obs = unsafe { center.addObserverForName_object_queue_usingBlock(Some(&name), None, None, &block) };
+        let obs = unsafe {
+            center.addObserverForName_object_queue_usingBlock(Some(&name), None, None, &block)
+        };
         std::mem::forget(obs);
     };
-    watch("NSWorkspaceScreensDidSleepNotification", SystemEvent::DisplayOff);
-    watch("NSWorkspaceScreensDidWakeNotification", SystemEvent::DisplayOn);
+    watch(
+        "NSWorkspaceScreensDidSleepNotification",
+        SystemEvent::DisplayOff,
+    );
+    watch(
+        "NSWorkspaceScreensDidWakeNotification",
+        SystemEvent::DisplayOn,
+    );
     watch("NSWorkspaceDidWakeNotification", SystemEvent::DidWake);
 
     let dist = NSDistributedNotificationCenter::defaultCenter();
@@ -546,7 +609,9 @@ pub fn watch_main_thread(tx: Sender<Event>) {
             log::info!("{e:?}");
             let _ = tx.send(Event::new(e));
         });
-        let obs = unsafe { dist.addObserverForName_object_queue_usingBlock(Some(&name), None, None, &block) };
+        let obs = unsafe {
+            dist.addObserverForName_object_queue_usingBlock(Some(&name), None, None, &block)
+        };
         std::mem::forget(obs);
     };
     watch("com.apple.screenIsLocked", SystemEvent::Locked);
