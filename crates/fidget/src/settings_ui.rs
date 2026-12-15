@@ -441,8 +441,18 @@ impl SettingsApp {
         {
             note(ui, |ui| {
                 ui.label(why);
-                if cfg!(target_os = "macos") && ui.button("Open Accessibility settings").clicked() {
-                    let _ = ipc::send(&Request::AskPermission);
+                if cfg!(target_os = "macos") {
+                    ui.label(
+                        RichText::new(
+                            "Already on in the list? Remove Fidget with the minus button, \
+                             then add it again.",
+                        )
+                        .size(12.0)
+                        .weak(),
+                    );
+                    if ui.button("Open Accessibility settings").clicked() {
+                        let _ = ipc::send(&Request::AskPermission);
+                    }
                 }
             });
             ui.add_space(8.0);
