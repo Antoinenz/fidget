@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- Settings > Updates checks when you open it and has an **Update to…** button. Before, it told you to update from the menu even when the menu had nothing to offer.
+- The menu has **Check for updates…**, and Fidget looks for updates every six hours instead of once a day.
+- If an update fails to install, Fidget says so instead of showing "Updating…" forever.
+
 ## 0.1.4
 
 - On a Mac, the Accessibility permission now carries over to later updates. Earlier versions lost it on every update, while System Settings still showed Fidget switched on. After installing 0.1.4, remove Fidget from the Accessibility list and allow it once more; that's the last time.
