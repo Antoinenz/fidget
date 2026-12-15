@@ -45,6 +45,12 @@ pub fn wait_for_lock(limit: std::time::Duration) -> Option<std::fs::File> {
     None
 }
 
+/// Left by an update started from the settings window, so the new copy
+/// opens settings again once it is running.
+pub fn reopen_settings_path() -> PathBuf {
+    config_dir().join("open-settings-after-update")
+}
+
 pub fn settings_path() -> PathBuf {
     config_dir().join("settings.toml")
 }

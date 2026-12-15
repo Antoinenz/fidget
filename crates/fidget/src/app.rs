@@ -28,6 +28,14 @@ pub enum UserEvent {
     OpenSettings,
     Reload,
     Update(fidget_update::Release),
+    /// A check asked for from the menu (`install: false`) or the settings
+    /// window (`install: true`) finished.
+    Checked(Result<Option<fidget_update::Release>, String>, bool),
+    /// The settings window asked to update now.
+    UpdateNow,
+    UpdateFailed(String),
+    /// The new version is in place; quit so it can start.
+    Updated,
     /// The next frame of the tray icon's move between off and on.
     IconFrame(u64, &'static str),
     Quit,
@@ -40,6 +48,9 @@ struct App {
     status: Option<Status>,
     update: Option<fidget_update::Release>,
     updating: bool,
+    checking: bool,
+    /// The update was started from the settings window.
+    update_from_settings: bool,
     hotkeys: Option<GlobalHotKeyManager>,
     hotkey: Option<HotKey>,
     settings_window: Option<Child>,
@@ -102,6 +113,8 @@ pub fn run(settings: Settings) -> ! {
         status: None,
         update: None,
         updating: false,
+        checking: false,
+        update_from_settings: false,
         hotkeys: None,
         hotkey: None,
         settings_window: None,
@@ -122,11 +135,14 @@ pub fn run(settings: Settings) -> ! {
                 app.apply_settings();
                 let first_run = !app.settings.lock().unwrap().welcomed;
                 if first_run {
-                    app.open_settings(true);
+                    app.open_settings(true, None);
                     let mut s = app.settings.lock().unwrap();
                     s.welcomed = true;
                     let _ = s.save(&paths::settings_path());
-                } else if app.settings.lock().unwrap().start_on_launch {
+                } else if std::fs::remove_file(paths::reopen_settings_path()).is_ok() {
+                    app.open_settings(false, Some("updates"));
+                }
+                if !first_run && app.settings.lock().unwrap().start_on_launch {
                     let _ = app.rt.send(Msg::Command(Command::TurnOn(None)));
                 }
                 start_update_checks(app.settings.clone(), proxy.clone());
@@ -161,11 +177,64 @@ impl App {
             UserEvent::Hotkey => {
                 let _ = self.rt.send(Msg::Command(Command::Toggle));
             }
-            UserEvent::OpenSettings => self.open_settings(false),
+            UserEvent::OpenSettings => self.open_settings(false, None),
             UserEvent::Reload => self.apply_settings(),
             UserEvent::Update(rel) => {
                 self.update = Some(rel);
                 self.refresh();
+            }
+            UserEvent::Checked(result, install) => {
+                self.checking = false;
+                match result {
+                    Ok(Some(rel)) => {
+                        let version = rel.version.clone();
+                        self.update = Some(rel);
+                        if install {
+                            self.install_update();
+                        } else {
+                            crate::notify::show(&format!(
+                                "Version {version} is out. Choose Update to {version} in the menu."
+                            ));
+                        }
+                    }
+                    Ok(None) => {
+                        if install {
+                            self.update_from_settings = false;
+                        }
+                        crate::notify::show(&format!(
+                            "You have the latest version ({}).",
+                            env!("CARGO_PKG_VERSION")
+                        ));
+                    }
+                    Err(e) => {
+                        self.update_from_settings = false;
+                        crate::notify::show(&format!("Couldn't check for updates. {e}"));
+                    }
+                }
+                self.refresh();
+            }
+            UserEvent::UpdateNow => {
+                self.update_from_settings = true;
+                if self.update.is_some() {
+                    self.install_update();
+                } else {
+                    self.check_update(true);
+                }
+            }
+            UserEvent::UpdateFailed(e) => {
+                self.updating = false;
+                self.update_from_settings = false;
+                crate::notify::show(&format!("The update didn't install. {e}"));
+                self.refresh();
+            }
+            UserEvent::Updated => {
+                if self.update_from_settings {
+                    let _ = std::fs::write(paths::reopen_settings_path(), b"");
+                }
+                if let Some(mut child) = self.settings_window.take() {
+                    let _ = child.kill();
+                }
+                *control_flow = ControlFlow::Exit;
             }
             UserEvent::IconFrame(generation, frame) => {
                 if generation == self.icon_gen {
@@ -187,12 +256,13 @@ impl App {
                 };
                 let _ = self.rt.send(Msg::Command(c));
             }
-            "settings" => self.open_settings(false),
+            "settings" => self.open_settings(false, None),
             "help" => crate::help::open(crate::help::HelpLink::Guide),
             "permission" => {
                 let _ = self.rt.send(Msg::AskPermission);
             }
             "update" => self.install_update(),
+            "check_update" => self.check_update(false),
             "quit" => *control_flow = ControlFlow::Exit,
             "display_sleep" => {
                 self.change(|s| s.virtual_mode.display_sleep = !s.virtual_mode.display_sleep)
@@ -244,7 +314,7 @@ impl App {
         self.refresh();
     }
 
-    fn open_settings(&mut self, welcome: bool) {
+    fn open_settings(&mut self, welcome: bool, page: Option<&str>) {
         if let Some(child) = self.settings_window.as_mut()
             && matches!(child.try_wait(), Ok(None))
         {
@@ -257,6 +327,9 @@ impl App {
         cmd.arg("settings-window");
         if welcome {
             cmd.arg("--welcome");
+        }
+        if let Some(page) = page {
+            cmd.args(["--page", page]);
         }
         match cmd.spawn() {
             Ok(child) => self.settings_window = Some(child),
@@ -279,13 +352,27 @@ impl App {
             let progress = fidget_update::Progress::new();
             match fidget_update::install(&rel, &method, &progress, true) {
                 Ok(()) => {
-                    let _ = proxy.send_event(UserEvent::Quit);
+                    let _ = proxy.send_event(UserEvent::Updated);
                 }
                 Err(e) => {
                     log::error!("update failed: {e}");
+                    let _ = proxy.send_event(UserEvent::UpdateFailed(e));
                     crate::open_url(&rel.page);
                 }
             }
+        });
+    }
+
+    /// Asks GitHub for a newer version now, and installs it if `install`.
+    fn check_update(&mut self, install: bool) {
+        if self.checking || self.updating {
+            return;
+        }
+        self.checking = true;
+        self.refresh();
+        let proxy = self.proxy.clone();
+        std::thread::spawn(move || {
+            let _ = proxy.send_event(UserEvent::Checked(fidget_update::check(), install));
         });
     }
 
@@ -364,7 +451,13 @@ impl App {
                 });
             tray.set_title(title);
         }
-        let menu = build_menu(&s, status.as_ref(), self.update.as_ref(), self.updating);
+        let menu = build_menu(
+            &s,
+            status.as_ref(),
+            self.update.as_ref(),
+            self.updating,
+            self.checking,
+        );
         tray.set_menu(Some(Box::new(menu)));
     }
 }
@@ -378,6 +471,7 @@ fn build_menu(
     st: Option<&Status>,
     update: Option<&fidget_update::Release>,
     updating: bool,
+    checking: bool,
 ) -> Menu {
     let menu = Menu::new();
     let on = st.is_some_and(|x| x.is_on());
@@ -461,6 +555,13 @@ fn build_menu(
             format!("Update to {}", rel.version)
         };
         let _ = menu.append(&MenuItem::with_id("update", text, !updating, None));
+    } else if fidget_update::method().automatic() {
+        let text = if checking {
+            "Checking for updates…"
+        } else {
+            "Check for updates…"
+        };
+        let _ = menu.append(&MenuItem::with_id("check_update", text, !checking, None));
     }
     let settings_label = if cfg!(target_os = "macos") {
         "Settings…"
@@ -491,6 +592,7 @@ fn build_tray(app: &App) -> Option<TrayIcon> {
             &app.settings.lock().unwrap(),
             None,
             None,
+            false,
             false,
         )))
         .with_menu_on_left_click(!cfg!(windows));
@@ -595,6 +697,13 @@ fn start_ipc(
                 let _ = rt.send(Msg::AskPermission);
                 Response::ok()
             }
+            Request::Update => {
+                if !fidget_update::method().automatic() {
+                    return Response::error("This copy of Fidget can't update itself.");
+                }
+                let _ = proxy.send_event(UserEvent::UpdateNow);
+                Response::ok()
+            }
             Request::Quit => {
                 let _ = proxy.send_event(UserEvent::Quit);
                 Response::ok()
@@ -623,7 +732,7 @@ fn status_response(rt: &Sender<Msg>) -> Response {
     r
 }
 
-/// Checks GitHub once shortly after launch and then once a day.
+/// Checks GitHub shortly after launch and then every six hours.
 fn start_update_checks(
     settings: Arc<Mutex<Settings>>,
     proxy: tao::event_loop::EventLoopProxy<UserEvent>,
@@ -643,7 +752,7 @@ fn start_update_checks(
                     Err(e) => log::info!("update check: {e}"),
                 }
             }
-            std::thread::sleep(Duration::from_secs(24 * 3600));
+            std::thread::sleep(Duration::from_secs(6 * 3600));
         }
     });
 }

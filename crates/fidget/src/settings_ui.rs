@@ -66,6 +66,8 @@ enum UpdateState {
     Checking(std::sync::mpsc::Receiver<Result<Option<fidget_update::Release>, String>>),
     UpToDate,
     Available(fidget_update::Release),
+    /// The app is installing this version and will restart.
+    Updating(String),
     Failed(String),
 }
 
@@ -606,17 +608,36 @@ impl SettingsApp {
             ui.label(RichText::new(why).weak());
             return;
         }
+        // Look as soon as the page opens, unless checking is turned off.
+        if matches!(self.update, UpdateState::Idle) && self.settings.updates.check {
+            self.start_check();
+        }
         ui.horizontal(|ui| {
-            let checking = matches!(self.update, UpdateState::Checking(_));
-            if ui
-                .add_enabled(!checking, egui::Button::new("Check now"))
+            let busy = matches!(
+                self.update,
+                UpdateState::Checking(_) | UpdateState::Updating(_)
+            );
+            if let UpdateState::Available(rel) = &self.update {
+                let version = rel.version.clone();
+                let button = egui::Button::new(
+                    semibold(&format!("Update to {version}")).color(Color32::WHITE),
+                )
+                .fill(accent(ui));
+                if ui.add(button).clicked() {
+                    self.update = match ipc::send(&Request::Update) {
+                        Ok(r) if r.ok => UpdateState::Updating(version),
+                        Ok(r) => UpdateState::Failed(r.error.unwrap_or_default()),
+                        Err(_) => UpdateState::Failed(
+                            "Fidget isn't running, so it can't update. Open Fidget and try again."
+                                .into(),
+                        ),
+                    };
+                }
+            } else if ui
+                .add_enabled(!busy, egui::Button::new("Check now"))
                 .clicked()
             {
-                let (tx, rx) = std::sync::mpsc::channel();
-                std::thread::spawn(move || {
-                    let _ = tx.send(fidget_update::check());
-                });
-                self.update = UpdateState::Checking(rx);
+                self.start_check();
             }
             match &self.update {
                 UpdateState::Idle => {}
@@ -627,9 +648,12 @@ impl SettingsApp {
                     ui.label("You're up to date.");
                 }
                 UpdateState::Available(rel) => {
+                    ui.label(format!("Version {} is out.", rel.version));
+                }
+                UpdateState::Updating(version) => {
+                    ui.spinner();
                     ui.label(format!(
-                        "Version {} is out. Update from the menu.",
-                        rel.version
+                        "Installing {version}. Fidget restarts when it's done."
                     ));
                 }
                 UpdateState::Failed(e) => {
@@ -637,6 +661,14 @@ impl SettingsApp {
                 }
             }
         });
+    }
+
+    fn start_check(&mut self) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(fidget_update::check());
+        });
+        self.update = UpdateState::Checking(rx);
     }
 
     fn poll_update(&mut self) {

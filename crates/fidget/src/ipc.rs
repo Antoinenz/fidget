@@ -25,6 +25,8 @@ pub enum Request {
     OpenSettings,
     /// Show the system prompt for the pointer permission.
     AskPermission,
+    /// Check for an update and install it if there is one.
+    Update,
     Quit,
 }
 
