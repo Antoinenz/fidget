@@ -35,7 +35,7 @@ Download the file for your system from [Releases](https://github.com/Antoinenz/f
 - Windows: `fidget-setup-windows-x86_64.exe`. It installs for your user only, with no administrator prompt.
 - Linux: the `.deb`, or the tarball for other distributions. The tray needs an AppIndicator extension on GNOME.
 
-Fidget checks for updates once a day and installs them from the menu. `fidget --update` does the same from a terminal. On a Mac, if your account can't write to Applications, macOS asks for an administrator first.
+Fidget checks for updates every few hours. Install one from the menu or from Settings > Updates. `fidget --update` does the same from a terminal. On a Mac, if your account can't write to Applications, macOS asks for an administrator first.
 
 ## Command line
 

@@ -37,7 +37,7 @@ In Settings > Sleep and power you can also have it pause while the screen is loc
 
 ## Updates
 
-Fidget checks for updates once a day and puts **Update to…** in its menu when one is out. Settings > Updates shows the version you have. On a Mac, if your account can't write to the Applications folder, macOS asks for an administrator (Touch ID works where the Mac allows it).
+Fidget checks for updates every few hours and puts **Update to…** in its menu when one is out. Until then the menu has **Check for updates…**. Settings > Updates checks when you open it, shows the version you have and has an **Update to…** button; Fidget restarts on the new version and opens that page again. On a Mac, if your account can't write to the Applications folder, macOS asks for an administrator (Touch ID works where the Mac allows it).
 
 Installed from a `.deb`? Your package manager handles updates instead.
 

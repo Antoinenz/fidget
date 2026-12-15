@@ -48,7 +48,7 @@ Mode                           ›     Classic, Personified, Virtual
 Let the display sleep                Virtual only; greyed out in the other modes
 Show dot by the pointer
 ─────────────────────────────
-Update to 0.1.3                      only when an update is out
+Update to 0.1.3                      when an update is out, else "Check for updates…"
 Settings...                   ⌘,
 Help                                 opens the help page
 Quit Fidget                   ⌘Q
@@ -85,7 +85,7 @@ Sidebar with seven pages, five of them built so far (Pointer dot and Schedule co
 | Sleep and power | The fixed promise about intentional sleep, after wake, on lock, battery floor, display sleep, lid closed |
 | Pointer dot | On/off, show always or on move, colours, size, corner, hide while typing, in full screen, from screen sharing. A live preview. |
 | Schedule | Work hours and triggers, each a row with a switch |
-| Updates | Check automatically, check now, current version, what's new |
+| Updates | Check automatically, checks on opening, check now, update button, current version |
 | About | Icon, version, licence, link to the repo, the permissions Fidget has |
 
 ![Modes page](mockups/settings-modes.png)
