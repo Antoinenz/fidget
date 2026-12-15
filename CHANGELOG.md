@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- On a Mac, the Accessibility permission now carries over to later updates. Earlier versions lost it on every update, while System Settings still showed Fidget switched on. After installing 0.1.4, remove Fidget from the Accessibility list and allow it once more; that's the last time.
+- Only one copy of Fidget runs at a time, even if the first one can't be reached.
+- After an update on Windows, the new copy waits for the old one to quit instead of handing over to it.
+
 ## 0.1.3
 
 - The menu bar icon sits in the middle when Fidget is off, and moves into place with its waves when it turns on.
