@@ -354,6 +354,9 @@ impl Platform for MacPlatform {
     }
 
     fn request_move_permission(&mut self) {
+        if unsafe { AXIsProcessTrusted() } == 0 {
+            clear_stale_permission();
+        }
         unsafe {
             let key = CFString::wrap_under_get_rule(kAXTrustedCheckOptionPrompt);
             let opts = CFDictionary::from_CFType_pairs(&[(
@@ -384,6 +387,30 @@ impl Drop for MacPlatform {
 }
 
 /// Opens Privacy & Security > Accessibility.
+/// An Accessibility entry made for an earlier build stays switched on in
+/// System Settings but no longer matches this one, and switching it off and
+/// on again keeps the old match. Removing it lets the prompt that follows
+/// make a fresh entry for this build. Only done for the installed app, and
+/// only when the permission isn't working anyway.
+fn clear_stale_permission() {
+    let in_bundle =
+        std::env::current_exe().is_ok_and(|p| p.to_string_lossy().contains(".app/Contents/MacOS/"));
+    if !in_bundle {
+        return;
+    }
+    match std::process::Command::new("/usr/bin/tccutil")
+        .args(["reset", "Accessibility", "com.antoinenz.fidget"])
+        .output()
+    {
+        Ok(out) if out.status.success() => log::info!("cleared the old Accessibility entry"),
+        Ok(out) => log::warn!(
+            "tccutil reset failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ),
+        Err(e) => log::warn!("tccutil reset failed: {e}"),
+    }
+}
+
 pub fn open_permission_settings() {
     let _ = std::process::Command::new("open")
         .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
