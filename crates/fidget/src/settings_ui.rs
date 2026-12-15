@@ -235,25 +235,21 @@ impl eframe::App for SettingsApp {
                 .exact_size(180.0)
                 .frame(egui::Frame::side_top_panel(ui.style()).fill(sidebar_fill(ui)))
                 .show(ui, |ui| self.nav(ui));
+            // The page's right margin lives inside the scroll area, so the
+            // scroll bar runs down that margin instead of over the content.
             egui::CentralPanel::default()
-                .frame(page_frame(ui))
+                .frame(page_frame(ui).inner_margin(egui::Margin {
+                    right: 0,
+                    ..page_frame(ui).inner_margin
+                }))
                 .show(ui, |ui| {
                     egui::ScrollArea::vertical().show(ui, |ui| {
-                        ui.add_space(14.0);
-                        ui.label(semibold(self.page.title()).size(20.0));
-                        ui.add_space(4.0);
-                        match self.page {
-                            Page::General => self.general(ui),
-                            Page::Modes => self.modes(ui),
-                            Page::Sleep => self.sleep(ui),
-                            Page::Updates => self.updates(ui),
-                            Page::About => self.about(ui),
-                            Page::Welcome => {}
-                        }
-                        if let Some(e) = &self.error {
-                            ui.add_space(10.0);
-                            ui.colored_label(Color32::from_rgb(0xD0, 0x45, 0x30), e);
-                        }
+                        egui::Frame::NONE
+                            .inner_margin(egui::Margin {
+                                right: page_frame(ui).inner_margin.right,
+                                ..Default::default()
+                            })
+                            .show(ui, |ui| self.page(ui));
                     });
                 });
         }
@@ -446,13 +442,13 @@ impl SettingsApp {
                 if cfg!(target_os = "macos") {
                     ui.label(
                         RichText::new(
-                            "Already on in the list? Remove Fidget with the minus button, \
-                             then add it again.",
+                            "Click below, then switch Fidget on in the list. \
+                             If it's already on, Fidget clears the old entry first.",
                         )
                         .size(12.0)
                         .weak(),
                     );
-                    if ui.button("Open Accessibility settings").clicked() {
+                    if ui.button("Allow mouse movement…").clicked() {
                         let _ = ipc::send(&Request::AskPermission);
                     }
                 }
@@ -661,6 +657,25 @@ impl SettingsApp {
                 }
             }
         });
+    }
+
+    /// The current page under its title.
+    fn page(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(14.0);
+        ui.label(semibold(self.page.title()).size(20.0));
+        ui.add_space(4.0);
+        match self.page {
+            Page::General => self.general(ui),
+            Page::Modes => self.modes(ui),
+            Page::Sleep => self.sleep(ui),
+            Page::Updates => self.updates(ui),
+            Page::About => self.about(ui),
+            Page::Welcome => {}
+        }
+        if let Some(e) = &self.error {
+            ui.add_space(10.0);
+            ui.colored_label(Color32::from_rgb(0xD0, 0x45, 0x30), e);
+        }
     }
 
     fn start_check(&mut self) {
