@@ -24,7 +24,7 @@ Pick one from the menu, or in Settings > Modes.
 
 - Classic and Personified only move once you've left the mouse alone for a bit. The first move comes after about 5 seconds; after that, Personified waits about 40 seconds between moves on Medium (90 on Calm, 15 on Busy).
 - On a Mac, Fidget needs Accessibility access: System Settings > Privacy & Security > Accessibility, then switch Fidget on. The menu shows **Allow mouse movement…** until it has it.
-- If Fidget is already switched on in that list and the menu still asks, the entry is for an older copy. Select Fidget, remove it with the minus button, then add it again (or run `tccutil reset Accessibility com.antoinenz.fidget` and allow it once more). Versions before 0.1.4 lost the permission on every update; from 0.1.4 it carries over.
+- If Fidget is already switched on in that list and the menu still asks, the entry is for an older build. Switching it off and on doesn't help. Choose **Allow mouse movement…** in the menu: Fidget clears the old entry and asks again, and then you switch it on once more. `tccutil reset Accessibility com.antoinenz.fidget` in a terminal does the same.
 - On Linux with Wayland, add yourself to the `input` group (`sudo usermod -aG input $USER`) and log back in.
 
 If it still does nothing, check the log: Settings > About > **Show the log**. It notes each time a move stops and why.
