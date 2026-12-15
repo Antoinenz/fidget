@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- On a Mac, **Allow mouse movement…** now works when System Settings already shows Fidget switched on but the entry is for an older build. Fidget clears the old entry and asks again, so you only switch it on once more. Switching the old entry off and on didn't help.
+- The scroll bar in Settings runs down the edge of the window instead of over the page.
+
 ## 0.1.5
 
 - Settings > Updates checks when you open it and has an **Update to…** button. Before, it told you to update from the menu even when the menu had nothing to offer.
