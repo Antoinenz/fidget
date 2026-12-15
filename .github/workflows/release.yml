@@ -34,6 +34,9 @@ jobs:
           security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$CERT_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k ci "$kc" >/dev/null
           rm "$RUNNER_TEMP/cert.p12"
+          # codesign only finds identities in keychains on the search list.
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          security find-identity "$kc" | grep -q "Fidget Self-Signed" || { echo "certificate not imported" >&2; exit 1; }
           echo "MACOS_SIGN_KEYCHAIN=$kc" >> "$GITHUB_ENV"
           echo "MACOS_SIGN_IDENTITY=Fidget Self-Signed" >> "$GITHUB_ENV"
       - name: Build universal app
