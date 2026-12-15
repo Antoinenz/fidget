@@ -490,6 +490,10 @@ fn extract_exe(archive: &Path, dest: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Tells the new copy it was started by an update, so it waits for this one
+/// to quit rather than handing over to it. The app reads the same name.
+const AFTER_UPDATE: &str = "FIDGET_AFTER_UPDATE";
+
 /// Starts `target` (an app bundle or an executable) once this process has exited.
 fn relaunch_after_exit(target: &Path) -> Result<(), String> {
     #[cfg(unix)]
@@ -516,12 +520,16 @@ fn relaunch_after_exit(target: &Path) -> Result<(), String> {
         Command::new("/bin/sh")
             .args(["-c", &script, "sh"])
             .arg(target)
+            .env(AFTER_UPDATE, "1")
             .spawn()
             .map_err(|e| e.to_string())?;
     }
     #[cfg(windows)]
     {
-        Command::new(target).spawn().map_err(|e| e.to_string())?;
+        Command::new(target)
+            .env(AFTER_UPDATE, "1")
+            .spawn()
+            .map_err(|e| e.to_string())?;
     }
     Ok(())
 }

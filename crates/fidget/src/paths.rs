@@ -12,6 +12,39 @@ pub fn config_dir() -> PathBuf {
     }
 }
 
+/// Set on the copy an update starts, so it waits for the old one to quit
+/// instead of handing over to it.
+pub const AFTER_UPDATE: &str = "FIDGET_AFTER_UPDATE";
+
+/// Takes the lock that only the running app holds, for as long as the
+/// returned file is open. `None` if another copy has it.
+pub fn lock_app() -> std::io::Result<Option<std::fs::File>> {
+    let dir = config_dir();
+    std::fs::create_dir_all(&dir)?;
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.join("fidget.lock"))?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+        Err(std::fs::TryLockError::Error(e)) => Err(e),
+    }
+}
+
+/// Tries for the lock until `limit` runs out.
+pub fn wait_for_lock(limit: std::time::Duration) -> Option<std::fs::File> {
+    let until = std::time::Instant::now() + limit;
+    while std::time::Instant::now() < until {
+        if let Ok(Some(lock)) = lock_app() {
+            return Some(lock);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    None
+}
+
 pub fn settings_path() -> PathBuf {
     config_dir().join("settings.toml")
 }

@@ -92,13 +92,38 @@ fn fail(msg: &str) -> ExitCode {
 // ------------------------------------------------------------- the app
 
 fn start_app(at_login: bool) {
-    if ipc::running() {
-        // A second launch from the Finder or Start menu opens the settings window.
-        if !at_login {
-            let _ = ipc::send(&Request::OpenSettings);
+    // Only one copy runs. The lock file says whether one is running even
+    // when it can't be reached over the socket.
+    let after_update = std::env::var_os(paths::AFTER_UPDATE).is_some();
+    let _lock = match paths::lock_app() {
+        Ok(Some(lock)) => Some(lock),
+        Ok(None) if !after_update && ipc::running() => {
+            // A second launch from the Finder or Start menu opens the settings window.
+            if !at_login {
+                let _ = ipc::send(&Request::OpenSettings);
+            }
+            return;
         }
-        return;
-    }
+        Ok(None) => {
+            // The other copy is quitting, after an update for example. Give
+            // it a few seconds.
+            match paths::wait_for_lock(std::time::Duration::from_secs(10)) {
+                Some(lock) => Some(lock),
+                None => {
+                    init_log("fidget");
+                    log::error!("another copy of Fidget is running but not answering");
+                    return;
+                }
+            }
+        }
+        Err(e) => {
+            eprintln!("fidget: can't check for another copy: {e}");
+            if ipc::running() {
+                return;
+            }
+            None
+        }
+    };
     init_log("fidget");
     fidget_update::init_tls();
     let (settings, error) = Settings::load(&paths::settings_path());
