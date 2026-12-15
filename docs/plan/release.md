@@ -48,6 +48,8 @@ The updater from Tagsort, moved into `fidget-update`:
 3. Unpack next to the current install. On macOS swap the whole `.app` bundle; on Windows and Linux use `self-replace` for the binary.
 4. Show "Restart to update" in the menu. Never restart during a session unless the user picks it. If the app quits normally, the new version is in place for next launch.
 
+The macOS certificate ("Fidget Self-Signed", valid until 2046) is in the `FIDGET_MACOS_CERT` and `FIDGET_MACOS_CERT_PASSWORD` repo secrets and in `~/.config/fidget-release/` on the Mac; `scripts/bundle-macos.sh` signs with it when `MACOS_SIGN_IDENTITY` is set, and checks the result. Releases before 0.1.4 were signed ad hoc.
+
 The signing key is generated once (`scripts/new-signing-key.sh`, copied from Tagsort), stored as the `FIDGET_SIGNING_KEY` repo secret and in `~/.config/fidget-release/` on the Mac. The release workflow signs `SHA256SUMS` with it.
 
 Installs from `.deb`, `.rpm` or a package manager turn the updater off: the build sets a flag the app reads, and the Updates page says "Updated by your package manager".

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Wraps a built fidget binary in Fidget.app and zips it.
 # Usage: scripts/bundle-macos.sh <binary> <version> <out.zip>
+# Signs with MACOS_SIGN_IDENTITY (from MACOS_SIGN_KEYCHAIN) when set, and
+# ad hoc otherwise. Releases use the same self-signed certificate every time,
+# so the Accessibility permission carries over to the next version.
 set -euo pipefail
 bin="$1" version="$2" out="$3"
 work="$(mktemp -d)"
@@ -31,6 +34,11 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --deep -s - "$app"
+if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
+    codesign --force --deep ${MACOS_SIGN_KEYCHAIN:+--keychain "$MACOS_SIGN_KEYCHAIN"} -s "$MACOS_SIGN_IDENTITY" "$app"
+    codesign -d -r- "$app" 2>&1 | grep -q 'certificate root' || { echo "signed without the certificate" >&2; exit 1; }
+else
+    codesign --force --deep -s - "$app"
+fi
 ditto -c -k --norsrc --noextattr --noqtn --keepParent "$app" "$out"
 rm -rf "$work"

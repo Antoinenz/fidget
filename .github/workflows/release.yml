@@ -18,6 +18,24 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - name: Signing certificate
+        # A self-signed certificate, the same for every release, so macOS
+        # keeps the Accessibility permission across updates. Ad-hoc signing
+        # ties the permission to one exact build.
+        env:
+          CERT: ${{ secrets.FIDGET_MACOS_CERT }}
+          CERT_PASSWORD: ${{ secrets.FIDGET_MACOS_CERT_PASSWORD }}
+        run: |
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          security create-keychain -p ci "$kc"
+          security set-keychain-settings "$kc"
+          security unlock-keychain -p ci "$kc"
+          echo "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$kc" >/dev/null
+          rm "$RUNNER_TEMP/cert.p12"
+          echo "MACOS_SIGN_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+          echo "MACOS_SIGN_IDENTITY=Fidget Self-Signed" >> "$GITHUB_ENV"
       - name: Build universal app
         run: |
           cargo build -p fidget --release --locked --target aarch64-apple-darwin
